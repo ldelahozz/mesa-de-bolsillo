@@ -127,6 +127,15 @@
     ],
     CUESTA: { acc: 'Acción', adi: 'Acción adicional', rea: 'Reacción', pas: 'Siempre activa' },
     ROL: [['quiere', 'Lo que quiero', 'Encontrar a quien me traicionó'], ['teme', 'Lo que temo', 'Que descubran quién fui'], ['gesto', 'Un gesto mío', 'Giro una moneda cuando miento'], ['lazo', 'A quién cuido', 'Le debo la vida a otro del grupo']],
+    // Vida fija por nivel, sin contar Constitución
+    VIDA_NIVEL: [['barbar', 7], ['guerrer', 6], ['palad', 6], ['explorador', 6], ['ranger', 6], ['bardo', 5], ['clerig', 5], ['druida', 5], ['monje', 5], ['picar', 5], ['bruj', 5], ['hechicer', 4], ['mago', 4]],
+    // Lo que hay que elegir al llegar a cada nivel
+    ELIGE: {
+      picar: { 3: 'Elige tu subclase.', 6: 'Elige dos habilidades más con pericia.', dote: [4, 8, 10, 12, 16], sub: [9, 13, 17] },
+      bruj: { 3: 'Elige tu subclase.', dote: [4, 8, 12, 16], sub: [6, 10, 14] }
+    },
+    // Brujo, por nivel: invocaciones, trucos, conjuros preparados, espacios y nivel de los espacios
+    PACTO: [[1, 2, 2, 1, 1], [3, 2, 3, 2, 1], [3, 2, 4, 2, 2], [3, 3, 5, 2, 2], [5, 3, 6, 2, 3], [5, 3, 7, 2, 3], [6, 3, 8, 2, 4], [6, 3, 9, 2, 4], [7, 3, 10, 2, 5], [7, 4, 10, 2, 5], [7, 4, 11, 3, 5], [8, 4, 11, 3, 5], [8, 4, 12, 3, 5], [8, 4, 12, 3, 5], [9, 4, 13, 3, 5], [9, 4, 13, 3, 5], [9, 4, 14, 4, 5], [10, 4, 14, 4, 5], [10, 4, 15, 4, 5], [10, 4, 15, 4, 5]],
     // [texto que identifica la clase, nombre, rasgos: nivel, nombre, costo, explicación]
     CLASE: [
       ['picar', 'Pícaro', [
@@ -135,11 +144,20 @@
         [2, 'Acción astuta', 'adi', 'Corres, te destrabas o te escondes sin gastar tu acción.'],
         [3, 'Puntería firme', 'adi', 'Ventaja en tu próximo ataque del turno. Solo si no te has movido, y después tu velocidad es 0.'],
         [5, 'Golpe astuto', 'pas', 'Cambias dados de tu ataque furtivo por un efecto: envenenar, derribar o retirarte.'],
-        [5, 'Esquiva asombrosa', 'rea', 'Reduces a la mitad el daño de un golpe de un atacante que ves.']]],
+        [5, 'Esquiva asombrosa', 'rea', 'Reduces a la mitad el daño de un golpe de un atacante que ves.'],
+        [7, 'Evasión', 'pas', 'Si una salvación de Destreza te haría recibir la mitad del daño, no recibes nada al lograrla y solo la mitad al fallarla. No funciona si estás incapacitado.'],
+        [7, 'Talento fiable', 'pas', 'En pruebas con una habilidad en la que eres competente, un 9 o menos en el d20 cuenta como 10.'],
+        [11, 'Golpe astuto mejorado', 'pas', 'Puedes usar dos efectos de Golpe astuto a la vez, pagando los dados de cada uno.'],
+        [14, 'Golpes arteros', 'pas', 'Golpe astuto suma efectos nuevos: aturdir a medias (2d6), cegar (3d6) o dejar inconsciente (6d6).'],
+        [15, 'Mente escurridiza', 'pas', 'Eres competente en salvaciones de Sabiduría y Carisma.'],
+        [18, 'Elusivo', 'pas', 'Nadie tiene ventaja al atacarte, salvo que estés incapacitado.'],
+        [20, 'Golpe de suerte', 'pas', 'Si fallas una tirada de d20, puedes convertirla en 20. Vuelve con un descanso corto o largo.']]],
       ['bruj', 'Brujo', [
         [1, 'Magia de pacto', 'pas', 'Tus espacios de conjuro vuelven con un descanso corto o largo.', n => n < 2 ? 'Tienes 1 espacio.' : n < 11 ? 'Tienes 2 espacios.' : n < 17 ? 'Tienes 3 espacios.' : 'Tienes 4 espacios.'],
         [1, 'Invocaciones sobrenaturales', 'pas', 'Saberes prohibidos que cambian lo que puedes hacer. Apunta los tuyos en Mis habilidades.'],
-        [2, 'Astucia mágica', 'pas', 'Con un rito de 1 minuto recuperas hasta la mitad de tus espacios. Una vez por descanso largo.']]]
+        [2, 'Astucia mágica', 'pas', 'Con un rito de 1 minuto recuperas hasta la mitad de tus espacios. Una vez por descanso largo.', n => n > 19 ? 'Ahora los recuperas todos.' : ''],
+        [9, 'Contactar con tu patrón', 'pas', 'Hablas directo con él mediante Contactar con otro plano, sin gastar espacio y sin fallar la salvación. Una vez por descanso largo.'],
+        [11, 'Arcano místico', 'pas', 'Lanzas un conjuro de nivel alto sin gastar espacio, una vez por descanso largo.', n => `Tienes uno de nivel 6${n > 12 ? ', uno de 7' : ''}${n > 14 ? ', uno de 8' : ''}${n > 16 ? ', uno de 9' : ''}.`]]]
     ]
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else raiz.D = D;

@@ -4,13 +4,14 @@
   const nuevaSemilla = () => Math.floor(Math.random() * 4294967295), uid = () => Math.random().toString(36).slice(2, 9);
   const PJ = (nombre, clase, av) => ({ id: uid(), nombre, clase, pv: 10, max: 10, ca: 13, vel: 30, cans: 0, est: [], av });
   const inicial = () => ({
-    tab: 'terreno', frase: 'Cueva inundada con un altar', tipo: 'cueva', tam: 'medio', cob: 'media', mapa: null, mapas: [], pnj: [], usados: [], cat: 'giro', ops: [], combate: null, cara: null, mostrar: false, codigo: null, abierta: false,
+    tab: 'terreno', frase: 'Cueva inundada con un altar', tipo: 'cueva', tam: 'medio', cob: 'media', mapa: null, mapas: [], pnj: [], usados: [], cat: 'giro', ops: [], combate: null, cara: null, mostrar: false, codigo: null, abierta: false, id: uid(), titulo: 'Mi campaña', sesion: 1, notas: [], notaB: '', pausa: false,
     grupo: [PJ('Jugador 1', 'Pícaro', { raza: 'elfo', piel: 0, pelo: 2, color: 4, tocado: 1, ropa: 5, arma: 1, barba: 0 }), PJ('Jugador 2', 'Brujo', { raza: 'elfo', piel: 2, pelo: 5, color: 0, tocado: 0, ropa: 3, arma: 2, barba: 0 }), PJ('Jugador 3', 'Pícaro', { raza: 'elfo', piel: 1, pelo: 3, color: 2, tocado: 4, ropa: 2, arma: 4, barba: 0 })]
   });
   let S = inicial(), sinGuardar = false;
   const valido = o => o && Array.isArray(o.grupo) && Array.isArray(o.pnj) && Array.isArray(o.mapas);
   try { const g = JSON.parse(localStorage.getItem(LLAVE)); if (valido(g)) S = Object.assign(inicial(), g); } catch (e) { sinGuardar = true; }
-  const LMODO = 'mesa-de-bolsillo-modo';  let modo = { rol: null, cod: '', pj: null }, red = null, estadoRed = '', gente = [], vista = null;
+  const PC = 'mesa-de-bolsillo-c-';
+  const LMODO = 'mesa-de-bolsillo-modo';  let modo = { rol: null, cod: '', pj: null, visto: {} }, red = null, estadoRed = '', gente = [], vista = null;
   try { modo = Object.assign(modo, JSON.parse(localStorage.getItem(LMODO))); } catch (e) { }
   let ejemplo = false; const guardaModo = () => { if (ejemplo) return; try { localStorage.setItem(LMODO, JSON.stringify(modo)); } catch (e) { } }, jugador = () => modo.rol === 'jugador';
   const guarda = () => { if (jugador() || !modo.rol) return; if (red) red.manda(); try { localStorage.setItem(LLAVE, JSON.stringify(S)); sinGuardar = false; } catch (e) { sinGuardar = true; } };
@@ -116,7 +117,7 @@
   const muerte = (p, id) => p.pv > 0 || !p.muerte ? '' : `<div class="muerte"><p><b>Salvaciones contra muerte.</b> 1d20 al empezar su turno: 10 o más es éxito. Un 1 son dos fallos; un 20 lo levanta con 1 de vida.</p><div class="fila">${btn('muerte', `Éxito ${p.muerte.e}/3`, { v: 'e', id, off: p.muerte.e > 2 })}${btn('muerte', `Fallo ${p.muerte.f}/3`, { v: 'f', id, off: p.muerte.f > 2 })}</div></div>`;
   const gemas = (p, id) => { const t = p.t || { acc: true, adi: true, rea: true }, no = L.inactivo(p), q = L.restante(p), v = L.velocidad(p) + ((p.t || {}).extra || 0), g = (k, n) => { const on = t[k] && !no; return id ? `<button data-a="gasta" data-v="${k}" data-id="${esc(id)}" class="gema ${k}" aria-pressed="${on}">${n}<small>${on ? 'disponible' : no ? 'no puede' : 'gastada'}</small></button>` : `<div class="gema ${k}${on ? ' on' : ''}">${n}<small>${on ? 'disponible' : no ? 'no puede' : 'gastada'}</small></div>`; };
     return `<div class="gemas">${g('acc', 'Acción')}${g('adi', 'Adicional')}${g('rea', 'Reacción')}</div><div class="vida pasos" style="--v:${v ? Math.round(q / v * 100) : 0}%"><i></i><span class="pv">${q}<small> de ${v} pies</small></span></div>`; };
-  const plano = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), claseDe = p => D.CLASE.find(x => plano(p && p.clase).replace('warlock', 'brujo').replace('rogue', 'picaro').includes(x[0]));
+  const claseDe = p => L.claseDe(D, p);
   const rasgos = p => { const c = claseDe(p), n = p.nivel || 1; return (c ? c[2].filter(r => r[0] <= n).map(r => ({ n: r[1], c: r[2], t: r[3] + (r[4] ? ' ' + r[4](n) : '') })) : []).concat(p.mias || []); };
   const ayuda = p => `<details data-d="ayuda"${abiertos.has('ayuda') ? ' open' : ''}><summary>¿Qué se puede hacer en un turno?</summary><p>Una acción, movimiento y, si algo te lo da, una acción adicional. La reacción se usa fuera de tu turno.</p>${D.ACCIONES.map(([n, t]) => `<p><b>${n}.</b> ${esc(t)}</p>`).join('')}</details>`;
   const nombreDe = id => { const f = fichas().find(q => q.id === id); return f ? quien(f).nombre : ''; };
@@ -127,7 +128,7 @@
     return `<section class="franja turno"><p class="tenue">Ronda ${c.ronda}</p><h2>¿Qué hace ${esc(p.nombre)}?</h2>${gemas(p, f.id)}<div class="fila">${btn('correr', 'Correr', { id: f.id })}${btn('destraba', p.t && p.t.des ? 'Destrabado' : 'Destrabarse', { id: f.id, off: p.t && p.t.des })}${p.est && p.est.includes('Derribado') ? btn('pie', 'Levantarse', { id: f.id }) : ''}${btn('libre', 'Mover sin gastar', { on: !!c.libre })}</div>${btn('siguiente', 'Siguiente turno', { c: 'fuerte ancho' })}
       <p class="orden">${c.orden.map((o, i) => { const n = nombreDe(o.id); return n && (i === c.i ? `<b>${esc(n)}</b>` : esc(n)); }).filter(Boolean).join(' · ')}</p>${ayuda(p)}${btn('fin', 'Terminar combate')}</section>`;
   }
-  const campos = (p, l, id) => l.map(([k, t, y]) => `<div><label for="c-${k}">${t}</label><input id="c-${k}" data-c="${k}" data-id="${esc(id)}" type="${y}" ${y === 'number' ? `min="${k === 'vel' ? 0 : 1}" max="999" inputmode="numeric"` : 'maxlength="40"'} value="${esc(p[k] ?? '')}"></div>`).join('');
+  const campos = (p, l, id) => l.map(([k, t, y]) => `<div><label for="c-${k}">${t}</label><input id="c-${k}" data-c="${k}" data-id="${esc(id)}" type="${y}" ${y === 'number' ? `min="${k === 'vel' ? 0 : 1}" max="999" inputmode="numeric"` : 'maxlength="40"'} value="${esc(p[k] ?? (k === 'nivel' ? 1 : ''))}"></div>`).join('');
   const piezas = (p, a) => `${btn(a, D.RAZA[p.av.raza].n, { v: 'raza', l: 'Cambiar raza' })}${btn(a, 'Tono de piel', { v: 'piel' })}${btn(a, 'Pelo: ' + D.PELO[p.av.pelo], { v: 'pelo' })}${btn(a, 'Color de pelo', { v: 'color' })}${btn(a, 'Cabeza: ' + D.TOCADO[p.av.tocado], { v: 'tocado' })}${btn(a, 'Color de ropa', { v: 'ropa' })}${btn(a, 'Arma: ' + D.ARMA[p.av.arma], { v: 'arma' })}${btn(a, p.av.barba ? 'Con barba' : 'Sin barba', { v: 'barba' })}`;
   const abiertos = new Set();
   const V = {
@@ -143,10 +144,10 @@
       <h2>Terrenos guardados</h2><div class="fila">${btn('guardar', 'Guardar este terreno')}</div>${S.mapas.length ? S.mapas.map(x => `<div class="fila"><span class="crece">${esc(x.nombre)}</span>${btn('abrir', 'Abrir', { id: x.id })}${borra('borraMapa', x.id, 'Quitar')}</div>`).join('') : '<p class="tenue">Prepara aquí los combates antes de la sesión.</p>'}</div></div>`;
     },
     grupo() {
-      return `<h1>La compañía</h1>${mesaAbierta()}${S.grupo.map(p => `<article class="pj"><div class="cara">${svg(p.av)}</div><div><h3>${esc(p.nombre)}</h3><p class="tenue">${esc((D.RAZA[p.av.raza] || {}).n)}, ${esc(p.clase)}, ${salud(p)}.</p></div><div class="ca"><b>${p.ca}</b><span>CA</span></div><div style="grid-column:1/-1">${vida(p, p.id)}${muerte(p, p.id)}${estados(p, p.id)}${btn('editar', editando === p.id ? 'Listo' : 'Editar personaje', { id: p.id })}
-      ${editando === p.id ? `<div class="piezas">${campos(p, [['nombre', 'Nombre', 'text'], ['clase', 'Clase', 'text'], ['max', 'Vida máxima', 'number'], ['ca', 'Armadura (CA)', 'number'], ['vel', 'Velocidad (pies)', 'number']], p.id)}</div><p class="tenue">Toca una pieza para cambiarla.</p><div class="piezas">${piezas(p, 'pieza')}</div>${borra('borraPJ', p.id, 'Quitar del grupo')}` : ''}</div></article>`).join('')}
-      <div class="fila">${btn('nuevoPJ', 'Añadir personaje')}${btn('descanso', 'Curar a todos')}</div>
-      <details data-d="resp"${abiertos.has('resp') ? ' open' : ''}><summary>Respaldo</summary><p>Todo se guarda solo en este celular. Copia el código para no perderlo o para pasarlo a otro.</p><div class="fila">${btn('copiar', 'Copiar respaldo')}</div><label for="cod">Pega aquí un respaldo</label><textarea id="cod" rows="3"></textarea><div class="fila">${btn('cargar', seguro === 'cargar' ? 'Toca otra vez: reemplaza todo' : 'Cargar respaldo')}</div></details><details><summary>Reglas y licencia</summary><p>Turnos, condiciones, movimiento y cobertura siguen el SRD 5.2.1, resumidos en español. El SRD no dice cómo calcular la cobertura en cuadrícula: la app la estima y el DM decide.</p><p lang="en">This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p></details>${btn('salirRol', 'Cambiar a jugador')}${sinGuardar ? '<p class="mal">Este navegador no deja guardar. Copia el respaldo antes de cerrar.</p>' : ''}`;
+      return `<h1>La compañía</h1>${campana()}${mesaAbierta()}${subirNivel()}${S.grupo.map(p => `<article class="pj"><div class="cara">${svg(p.av)}</div><div><h3>${esc(p.nombre)}</h3><p class="tenue">${esc((D.RAZA[p.av.raza] || {}).n)}, ${esc(p.clase)} de nivel ${p.nivel || 1}, ${salud(p)}.</p></div><div class="ca"><b>${p.ca}</b><span>CA</span></div><div style="grid-column:1/-1">${vida(p, p.id)}${muerte(p, p.id)}${estados(p, p.id)}${btn('editar', editando === p.id ? 'Listo' : 'Editar personaje', { id: p.id })}
+      ${editando === p.id ? `<div class="piezas">${campos(p, [['nombre', 'Nombre', 'text'], ['clase', 'Clase', 'text'], ['nivel', 'Nivel', 'number'], ['max', 'Vida máxima', 'number'], ['ca', 'Armadura (CA)', 'number'], ['vel', 'Velocidad (pies)', 'number']], p.id)}</div><p class="tenue">Toca una pieza para cambiarla.</p><div class="piezas">${piezas(p, 'pieza')}</div>${borra('borraPJ', p.id, 'Quitar del grupo')}` : ''}</div></article>`).join('')}
+      <div class="fila">${btn('nuevoPJ', 'Añadir personaje')}${btn('descanso', 'Curar a todos')}${btn('subir', 'Subir de nivel', { off: !S.grupo.some(p => (p.nivel || 1) < 20) })}</div>
+      <details data-d="resp"${abiertos.has('resp') ? ' open' : ''}><summary>Respaldo</summary><p>Todo se guarda solo en este celular. Copia el código de esta campaña para no perderla o para pasarla a otro.</p><div class="fila">${btn('copiar', 'Copiar respaldo')}</div><label for="cod">Pega aquí un respaldo</label><textarea id="cod" rows="3"></textarea><div class="fila">${btn('cargar', seguro === 'cargar' ? 'Toca otra vez: reemplaza todo' : 'Cargar respaldo')}</div></details><details><summary>Reglas y licencia</summary><p>Turnos, condiciones, movimiento y cobertura siguen el SRD 5.2.1, resumidos en español. El SRD no dice cómo calcular la cobertura en cuadrícula: la app la estima y el DM decide.</p><p lang="en">This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p></details>${btn('salirRol', 'Cambiar a jugador')}${sinGuardar ? '<p class="mal">Este navegador no deja guardar. Copia el respaldo antes de cerrar.</p>' : ''}`;
     },
     pnj() {
       const N = { haciendo: 'Al llegar ustedes', quiere: 'Quiere', oculta: 'Oculta', voz: 'Cómo habla', reaccion: 'Con el grupo', frase: 'Dice' };
@@ -164,6 +165,41 @@
     const n = gente.map(id => (S.grupo.find(p => p.id === id) || {}).nombre || 'alguien sin elegir personaje');
     return `<div class="franja"><p class="tenue">Código de la mesa</p><p class="codigo">${esc(S.codigo)}</p><p id="red" role="status">${{ listo: n.length ? 'En la mesa: ' + esc(n.join(', ')) + '.' : 'Lista. Esperando jugadores.', conectando: 'Abriendo la mesa…', error: 'Sin conexión. Reintentando…' }[estadoRed] || ''}</p>${btn('cerrarMesa', 'Cerrar la mesa')}</div>`;
   }
+  // ---- Campañas. La activa vive en LLAVE; las pausadas, cada una en su propia llave.
+  const pausadas = () => { const l = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PC)) { const o = JSON.parse(localStorage.getItem(k)); if (valido(o)) l.push(o); } } } catch (e) { } return l.sort((a, b) => String(b.vista || '').localeCompare(String(a.vista || ''))); };
+  const gentio = o => o.grupo.map(p => `${p.nombre} (nivel ${p.nivel || 1})`).join(', ') || 'Sin personajes';
+  const fecha = f => { const d = new Date(f); return isNaN(d) ? '' : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }); };
+  let cerrando = false, subiendo = null;
+  function campana() {
+    if (cerrando) return `<section class="franja"><h2>Terminar la sesión ${S.sesion}</h2><label for="nota">¿En qué se quedaron?</label><textarea id="nota" rows="4" maxlength="1200" placeholder="Salieron de la cueva sin saber quién cerró la entrada…">${esc(S.notaB)}</textarea><p class="tenue">Solo la ves tú. Aparece al abrir la próxima sesión.</p><div class="fila">${btn('terminarYa', 'Guardar y terminar', { c: 'fuerte' })}${btn('terminarNo', 'Seguir jugando')}</div></section>`;
+    return `<div class="franja"><p class="tenue">Sesión ${S.sesion}</p><h3>${esc(S.titulo)}</h3><div class="fila">${btn('terminar', 'Terminar la sesión')}${btn('campanas', 'Mis campañas')}</div></div>`;
+  }
+  function inicio() {
+    const l = pausadas(), n = S.notas[S.notas.length - 1], viejas = S.notas.slice(0, -1).reverse(), nota = x => `<p class="tenue">Sesión ${x.s}${fecha(x.f) ? ', ' + fecha(x.f) : ''}</p><p class="lee">${esc(x.t)}</p>`;
+    return `<h1>${esc(S.titulo)}</h1><p>${esc(gentio(S))}.</p>${n ? `<section class="perg"><h2>La última vez</h2>${nota(n)}</section>` : ''}${btn('seguir', `Jugar la sesión ${S.sesion}`, { c: 'fuerte ancho' })}
+      ${viejas.length ? `<details data-d="notas"${abiertos.has('notas') ? ' open' : ''}><summary>Sesiones anteriores</summary>${viejas.map(nota).join('')}</details>` : ''}
+      <label for="titulo">Nombre de esta campaña</label><input id="titulo" maxlength="60" value="${esc(S.titulo)}">
+      <h2>Otras campañas</h2>${l.length ? l.map(o => `<article class="franja"><h3>${esc(o.titulo || 'Sin nombre')}</h3><p class="tenue">Sesión ${esc(o.sesion || 1)}. ${esc(gentio(o))}.</p><div class="fila">${btn('retomar', 'Retomar', { id: o.id })}${borra('borraCam', o.id, 'Borrar')}</div></article>`).join('') : '<p class="tenue">Aquí quedan en pausa las que no estés jugando.</p>'}
+      <h2>Empezar otra</h2><label for="nueva">Nombre</label><input id="nueva" maxlength="60" placeholder="La corona de ceniza"><div class="fila">${btn('nuevaCam', 'Con personajes nuevos', { v: 'nuevos' })}${btn('nuevaCam', 'Con los mismos personajes', { v: 'mismos' })}</div><p class="tenue">La campaña de ahora queda en pausa, tal como está.</p>${btn('salirRol', 'Cambiar a jugador')}`;
+  }
+  // Guarda la actual en pausa y abre otra. Si no cabe, no cambia nada.
+  function cambiaCampana(o, llave) {
+    const vieja = JSON.stringify(Object.assign({}, S, { abierta: false, codigo: null, vista: new Date().toISOString(), pausa: true })), idV = S.id;
+    try { localStorage.setItem(PC + idV, vieja); localStorage.setItem(LLAVE, JSON.stringify(o)); } catch (e) { try { localStorage.removeItem(PC + idV); } catch (e2) { } avisa('No hay espacio para otra campaña. Borra alguna'); return false; }
+    if (llave) localStorage.removeItem(llave); S = Object.assign(inicial(), o); S.abierta = false; S.codigo = null; limpia(); if (!S.mapa) generar(true);
+    atras = []; sel = otra = editando = seguro = subiendo = null; cerrando = false; vidas.clear(); abreRed(); scrollTo(0, 0);
+  }
+  function subirNivel() {
+    if (!subiendo) return '';
+    return `<section class="franja turno"><h2>Subir de nivel</h2><p>Tú decides cuándo. Quita a quien no suba esta vez.</p>${S.grupo.filter(p => subiendo[p.id]).map(p => { const q = subiendo[p.id], v = L.vidaNivel(D, p); return `<div class="sube">${btn('subeA', `${p.nombre}: ${p.nivel || 1} → ${(p.nivel || 1) + 1}`, { id: p.id, on: q.on })}<label for="sv-${p.id}">Vida que gana</label><input class="corto" id="sv-${p.id}" data-sube="${p.id}" type="number" inputmode="numeric" min="1" max="99" value="${esc(q.vida)}"${q.on ? '' : ' disabled'}></div>${v.con ? '' : `<p class="tenue">${esc(p.nombre)} no ha llenado su Constitución; usé 10.</p>`}${v.clase ? '' : `<p class="tenue">No reconozco la clase de ${esc(p.nombre)}; revisa su vida.</p>`}`; }).join('')}
+      <p class="tenue">Puse la vida fija de las reglas. Si prefieren tirar el dado, escribe lo que salga más su Constitución.</p><div class="fila">${btn('subeYa', 'Subir', { c: 'fuerte', off: !Object.values(subiendo).some(q => q.on) })}${btn('subeNo', 'Cancelar')}</div></section>`;
+  }
+  // Lo que ve el jugador al subir
+  const pendiente = yo => { const u = yo && yo.subio; if (!u || u.a > (yo.nivel || 1)) return null; const v = (modo.visto || {})[yo.id], de = Math.min(Math.max(v ?? u.de, 1), yo.nivel); return de < yo.nivel ? { de, a: yo.nivel, vida: u.vida } : null; };
+  function subiste(yo) {
+    const u = pendiente(yo); if (!u) return ''; const n = L.novedades(D, yo, u.de, u.a);
+    return `<section class="perg"><h2>Subiste a nivel ${u.a}</h2><p><b>Vida:</b> ahora tienes ${yo.max} como máximo.</p>${n.gana.map(x => `<p><b>${esc(x.n)}.</b> ${esc(x.t)}</p>`).join('')}${n.elige.length ? `<h3>Te toca elegir</h3><ul>${n.elige.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<p>Cámbialo también en tu hoja de papel.</p><div class="fila">${btn('entendido', 'Entendido')}${btn('miHoja', 'Editar mi hoja')}</div></section>`;
+  }
   function portada() {
     return `<div class="portada"><h1>Mesa de bolsillo</h1><p>¿Quién eres esta noche?</p>${btn('soyDM', 'Dungeon Master', { c: 'fuerte ancho' })}<p class="tenue">Preparas terrenos, llevas los turnos y guardas los secretos.</p>
       <form id="unirse"><label for="cod-mesa">Jugador: código de tu DM</label><div class="fila"><input id="cod-mesa" class="crece" maxlength="8" autocomplete="off" autocapitalize="characters" value="${esc(modo.cod)}"><button class="fuerte">Unirme</button></div></form><p class="tenue">Ves el mapa, tu vida y lo que te queda en el turno.</p>${Red.enArtifact() ? '<p class="mal">En esta copia los jugadores todavía no se pueden unir.</p>' : ''}${btn('ejemplo', 'Ver cómo lo ve un jugador')}</div>`;
@@ -178,7 +214,7 @@
       return `${cara ? heroe(cara.av, cara.nombre, 'Está frente a ustedes', 'otro') : heroe(yo.av, yo.nombre, `${esc((D.RAZA[yo.av.raza] || {}).n)}, ${esc(yo.clase)} de nivel ${yo.nivel || 1}`)}
       <div class="datos"><div class="crece">${barra(yo, yo.id)}<p class="tenue">${esc(yo.nombre)}: ${salud(yo)}</p></div><div class="ca"><b>${esc(yo.ca)}</b><span>CA</span></div></div>
       ${yo.pv <= 0 && yo.muerte ? `<p><b>Salvaciones contra muerte:</b> ${yo.muerte.e} éxitos, ${yo.muerte.f} fallos.</p>` : ''}${efectos(yo)}
-      <section class="perg"><h2>Métete en el papel</h2>${rol.length ? `<dl>${rol.map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(yo.rol[k])}</dd></div>`).join('')}</dl>` : '<p>Escribe qué quiere y qué teme tu personaje. Te ayuda a decidir qué haría, aunque no te convenga.</p>'}${btn('miHoja', rol.length ? 'Editar mi hoja' : 'Llenar mi hoja')}</section>
+      ${subiste(yo)}<section class="perg"><h2>Métete en el papel</h2>${rol.length ? `<dl>${rol.map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(yo.rol[k])}</dd></div>`).join('')}</dl>` : '<p>Escribe qué quiere y qué teme tu personaje. Te ayuda a decidir qué haría, aunque no te convenga.</p>'}${btn('miHoja', rol.length ? 'Editar mi hoja' : 'Llenar mi hoja')}</section>
       <h2>Tu compañía</h2><div class="amigos">${S.grupo.filter(p => p !== yo).map(p => `<div>${svg(p.av)}<b>${esc(p.nombre)}</b><span>${salud(p)}</span></div>`).join('')}</div><div class="fila">${btn('soyPJ', 'Cambiar personaje')}${btn('salirRol', 'Salir de la mesa')}</div>`;
     },
     hago(yo) {
@@ -193,7 +229,7 @@
   };
   function hoja() {
     const b = borrador, t = (k, n, v, m) => `<div><label for="h-${k}">${n}</label><input id="h-${k}" data-h="${k}" value="${esc(v)}" maxlength="${m || 40}"></div>`, z = (k, n, v, a, c) => `<div><label for="h-${k}">${n}</label><input id="h-${k}" data-h="${k}" type="number" inputmode="numeric" min="${a}" max="${c}" value="${esc(v)}"></div>`;
-    return `<h1>Mi hoja</h1><div class="centro">${svg(b.av)}</div><div class="piezas">${piezas(b, 'miPieza')}</div><div class="piezas">${t('nombre', 'Nombre', b.nombre)}${t('clase', 'Clase', b.clase)}${z('nivel', 'Nivel', b.nivel || 1, 1, 20)}${z('ca', 'Armadura (CA)', b.ca, 1, 40)}</div>
+    return `<h1>Mi hoja</h1><div class="centro">${svg(b.av)}</div><div class="piezas">${piezas(b, 'miPieza')}</div><div class="piezas">${t('nombre', 'Nombre', b.nombre)}${t('clase', 'Clase', b.clase)}${z('ca', 'Armadura (CA)', b.ca, 1, 40)}</div><p class="tenue">Eres de nivel ${b.nivel || 1}. El nivel y la vida los cambia el DM.</p>
     <h2>Quién soy</h2>${D.ROL.map(([k, n, e]) => `<label for="h-rol-${k}">${n}</label><input id="h-rol-${k}" data-h="rol.${k}" maxlength="120" placeholder="${esc(e)}" value="${esc((b.rol || {})[k] || '')}">`).join('')}
     <h2>Características</h2><p class="tenue">Copia el número grande de tu hoja de papel, no el modificador.</p><div class="tres">${Object.entries(D.CAR).map(([k, [n]]) => z('car.' + k, n, (b.car || {})[k] || 10, 1, 30)).join('')}</div>
     <h2>En qué soy bueno</h2><p class="tenue">Un toque: competente. Dos: pericia, cuenta doble.</p><div class="fila">${D.HAB.map(h => btn('competente', h[1] + ((b.exp || []).includes(h[0]) ? ' ×2' : ''), { v: h[0], on: (b.hab || []).includes(h[0]) })).join('')}</div>
@@ -212,6 +248,7 @@
   function ver() {
     document.body.classList.toggle('sin', modo.rol !== 'dm'); const conNav = modo.rol === 'dm' || (jugador() && vista && !borrador && S.grupo.some(p => p.id === modo.pj)); $('nav').hidden = !conNav; $('nav').style.setProperty('--n', jugador() ? 3 : 4);
     if (modo.rol !== 'dm') { const f = document.activeElement && document.activeElement.id; $('vista').innerHTML = jugador() ? mesaJugador() : portada(); if (conNav) $('nav').innerHTML = Object.entries(PT).map(([k, [t, i]]) => `<button data-a="pt" data-v="${k}"${pt === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${Arte.ICONO[i]}</svg>${t}</button>`).join(''); if (f && $(f)) $(f).focus({ preventScroll: true }); pinta(); vive(); return; }
+    if (S.pausa) { $('nav').hidden = true; document.body.classList.add('sin'); $('vista').innerHTML = inicio(); return; }
     $('vista').innerHTML = V[S.tab](); $('nav').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-v="${k}"${S.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${Arte.ICONO[k]}</svg>${t}</button>`).join(''); pinta(); vive();
   }
 
@@ -232,14 +269,17 @@
     const f = deTurno(), k = f && S.combate.ronda + f.id; if (k !== turnoVisto) { turnoVisto = k; if (f) { const p = quien(f), yo = jugador() && f.ref === modo.pj; anuncia(p.av, yo ? 'Es tu turno' : p.nombre, yo ? `¿Qué hace ${p.nombre}?` : `Ronda ${S.combate.ronda}`); } }
     if (jugador()) { const c = S.cara && S.cara.id; if (c !== caraVista) { caraVista = c; if (c && !borrador) { pt = 'yo'; anuncia(S.cara.av, S.cara.nombre, 'Está frente a ustedes'); ver(); } } }
   }
+  // Aviso de nivel nuevo, una sola vez
+  let nivelVisto = null;
+  function avisaNivel() { const yo = S.grupo.find(p => p.id === modo.pj); if (!yo || !vista) return; modo.visto = modo.visto || {}; if (modo.visto[yo.id] > (yo.nivel || 1)) { modo.visto[yo.id] = yo.nivel || 1; guardaModo(); } const u = pendiente(yo), k = u && yo.id + u.a; if (k === nivelVisto) return; nivelVisto = k; if (u && !borrador) { pt = 'yo'; ver(); anuncia(yo.av, 'Nivel ' + u.a, yo.nombre + ' se hace más fuerte'); } }
   function cambiaPieza(a, v) { const R = Object.keys(D.RAZA); if (v === 'raza') { a.raza = R[(R.indexOf(a.raza) + 1) % R.length]; a.piel = 0; } else a[v] = (a[v] + 1) % { piel: D.RAZA[a.raza].piel.length, pelo: D.PELO.length, color: D.TINTE.length, tocado: D.TOCADO.length, ropa: D.ROPA.length, arma: D.ARMA.length, barba: 2 }[v]; }
-  const d20 = () => 1 + Math.floor(Math.random() * 20), MUTA = ['tipo', 'otro', 'enemigo', 'quitar', 'ocultar', 'abrir', 'pv', 'estado', 'cans', 'muerte', 'gasta', 'correr', 'destraba', 'pie', 'siguiente', 'comenzar', 'fin', 'descanso', 'pnjMapa'];
+  const d20 = () => 1 + Math.floor(Math.random() * 20), MUTA = ['tipo', 'otro', 'enemigo', 'quitar', 'ocultar', 'abrir', 'pv', 'estado', 'cans', 'muerte', 'gasta', 'correr', 'destraba', 'pie', 'siguiente', 'comenzar', 'fin', 'descanso', 'pnjMapa', 'subeYa'];
   const usa = p => { const t = p.t, picaro = /p[ií]car/i.test(p.clase || ''), k = picaro && t.adi ? 'adi' : t.acc ? 'acc' : null; if (L.inactivo(p) || !k) { avisa(`${p.nombre} no tiene acción disponible`); return null; } t[k] = false; return k === 'adi' ? 'acción adicional' : 'acción'; };
   const empieza = f => { const p = quien(f); L.nuevoTurno(p); S.combate.libre = false; sel = f.id; otra = null; };
   function abreRed() { if (red) red.cierra(); red = null; estadoRed = ''; gente = [];
     const cambia = (e, q) => { const igual = estadoRed === e && !q; estadoRed = e; if (q) gente = q; if (!igual && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) && (jugador() || S.tab === 'grupo')) ver(); };
-    if (modo.rol === 'dm' && S.abierta && !Red.enArtifact()) red = Red.anfitrion(S.codigo, () => L.vistaJugador(S), x => cambia(x.estado, x.quienes), (pj, v) => { const p = S.grupo.find(q => q.id === pj); if (!p) return; L.limpiaFicha(D, v, p); guarda(); if (!(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) ver(); else pinta(); avisa(p.nombre + ' actualizó su hoja'); });
-    if (jugador() && modo.cod) red = Red.invitado(modo.cod, () => modo.pj, v => { const antes = deTurno(); vista = v; S = Object.assign(inicial(), { tab: 'jugador' }, v); const T = deTurno(), yo = fichas().find(f => f.ref === modo.pj); if (!fichas().some(f => f.id === sel)) sel = null; if (!fichas().some(f => f.id === otra)) otra = null; if (T && T === yo && (!antes || antes.id !== T.id)) { if (!borrador) pt = 'mapa'; sel = T.id; otra = null; try { navigator.vibrate && navigator.vibrate(60); } catch (e) { } } if (borrador) return pinta(); ver(); }, e => { if (borrador) estadoRed = e; else cambia(e); }); }
+    if (modo.rol === 'dm' && S.abierta && !Red.enArtifact()) red = Red.anfitrion(S.codigo, () => L.vistaJugador(S), x => cambia(x.estado, x.quienes), (pj, v) => { const p = S.grupo.find(q => q.id === pj); if (!p) return; L.limpiaFicha(D, v, p); atras = atras.map(j => { const o = JSON.parse(j), q = o.grupo.find(x => x.id === pj); if (q) L.limpiaFicha(D, v, q); return JSON.stringify(o); }); guarda(); if (!(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) ver(); else pinta(); avisa(p.nombre + ' actualizó su hoja'); });
+    if (jugador() && modo.cod) red = Red.invitado(modo.cod, () => modo.pj, v => { const antes = deTurno(); vista = v; S = Object.assign(inicial(), { tab: 'jugador' }, v); const T = deTurno(), yo = fichas().find(f => f.ref === modo.pj); if (!fichas().some(f => f.id === sel)) sel = null; if (!fichas().some(f => f.id === otra)) otra = null; if (T && T === yo && (!antes || antes.id !== T.id)) { if (!borrador) pt = 'mapa'; sel = T.id; otra = null; try { navigator.vibrate && navigator.vibrate(60); } catch (e) { } } if (borrador) return pinta(); ver(); avisaNivel(); }, e => { if (borrador) estadoRed = e; else cambia(e); }); }
   const A = {
     pt(v) { pt = v; tirada = ''; scrollTo(0, 0); entra(); }, mostrar() { S.mostrar = !S.mostrar; }, cara(v, id) { S.cara = S.cara === id ? null : id; },
     tiro(v) { const yo = S.grupo.find(p => p.id === modo.pj), h = D.HAB.find(x => x[0] === v), n = h ? L.bonoHab(yo, h) : L.modCar((yo.car || {})[v]); tirada = `${h ? h[1] : D.CAR[v][0]}: tira 1d20 y ${n < 0 ? 'resta ' + -n : 'suma ' + n}.`; setTimeout(() => { const e = document.querySelector('.tirada'); if (e && e.animate && !quieto()) e.animate([{ transform: 'scale(.94)', opacity: .4 }, { transform: 'none', opacity: 1 }], 260); }); },
@@ -249,7 +289,16 @@
     // Vista de jugador con el grupo de este celular, sin conexión y sin guardar nada
     ejemplo() { ejemplo = true; modo.rol = 'jugador'; modo.pj = null; vista = L.vistaJugador(Object.assign({}, S, { mostrar: true })); S = Object.assign(inicial(), { tab: 'jugador' }, vista); estadoRed = 'listo'; red = { ficha: () => true, soy() { }, cierra() { } }; },
     soyDM() { modo.rol = 'dm'; guardaModo(); abreRed(); }, salirRol() { ejemplo = false; modo.rol = null; guardaModo(); if (red) red.cierra(); location.reload(); return false; },
-    soyPJ(v, id) { modo.pj = id || null; pt = 'yo'; guardaModo(); if (red) red.soy(); const f = fichas().find(q => q.ref === id); if (f && deTurno() === f) sel = f.id; },
+    soyPJ(v, id) { modo.pj = id || null; pt = 'yo'; guardaModo(); if (red) red.soy(); const f = fichas().find(q => q.ref === id); if (f && deTurno() === f) sel = f.id; setTimeout(avisaNivel); },
+    entendido() { const yo = S.grupo.find(p => p.id === modo.pj); modo.visto = Object.assign({}, modo.visto, { [yo.id]: yo.nivel }); nivelVisto = null; guardaModo(); },
+    terminar() { cerrando = true; scrollTo(0, 0); }, terminarNo() { cerrando = false; },
+    terminarYa() { const t = S.notaB.trim(); if (t) S.notas.push({ s: S.sesion, f: new Date().toISOString(), t }); S.notaB = ''; S.sesion++; S.pausa = true; cerrando = false; if (S.abierta) A.cerrarMesa(); scrollTo(0, 0); },
+    campanas() { S.pausa = true; scrollTo(0, 0); }, seguir() { S.pausa = false; scrollTo(0, 0); },
+    retomar(v, id) { let o = null; try { o = JSON.parse(localStorage.getItem(PC + id)); } catch (e) { } if (!valido(o)) { avisa('No pude abrir esa campaña'); return false; } if (cambiaCampana(o, PC + id) === false) return false; S.pausa = true; },
+    borraCam(v, id) { doble('borraCam' + id, () => localStorage.removeItem(PC + id)); },
+    nuevaCam(v) { const t = $('nueva').value.trim(); if (!t) { avisa('Ponle un nombre'); $('nueva').focus(); return false; } const o = inicial(); o.titulo = t; o.tab = 'grupo'; if (v === 'mismos') o.grupo = JSON.parse(JSON.stringify(S.grupo)).map(p => Object.assign(p, { pv: p.max, est: [], cans: 0, muerte: { e: 0, f: 0 } })); return cambiaCampana(o, null); },
+    subir() { subiendo = Object.fromEntries(S.grupo.filter(p => (p.nivel || 1) < 20).map(p => [p.id, { on: true, vida: L.vidaNivel(D, p).vida }])); scrollTo(0, 0); }, subeNo() { subiendo = null; }, subeA(v, id) { subiendo[id].on = !subiendo[id].on; },
+    subeYa() { const l = S.grupo.filter(p => subiendo[p.id] && subiendo[p.id].on); l.forEach(p => L.subeNivel(p, subiendo[p.id].vida)); subiendo = null; avisa(`${l.length === 1 ? l[0].nombre + ' subió' : 'Subieron'} de nivel. Deshacer está en Terreno`); },
     abrirMesa() { S.codigo = S.codigo || Red.codigo(); S.abierta = true; abreRed(); pantalla(); }, cerrarMesa() { S.abierta = false; S.codigo = null; abreRed(); },
     prepara() { const g = d20; S.combate = { prep: true, ini: Object.fromEntries(fichas().filter(f => f.bando !== 'pj').map(f => [f.id, g()])) }; },
     comenzar() { const c = S.combate, falta = fichas().find(f => c.ini[f.id] === undefined || c.ini[f.id] === ''); if (falta) { avisa('Falta la iniciativa de ' + quien(falta).nombre); return false; } S.combate = { ronda: 1, i: 0, orden: fichas().map(f => ({ id: f.id, ini: Number(c.ini[f.id]) || 0 })).sort((a, b) => b.ini - a.ini) }; fichas().forEach(f => L.nuevoTurno(quien(f))); const f = deTurno(); if (f) empieza(f); },
@@ -278,7 +327,7 @@
     cargar() {
       const t = $('cod').value; let o; try { o = JSON.parse(t); } catch (e) { } if (!valido(o)) { avisa('Ese texto no es un respaldo completo'); return false; }
       if (seguro !== 'cargar') { seguro = 'cargar'; ver(); $('cod').value = t; return false; }
-      const antes = S; try { S = Object.assign(inicial(), o); limpia(); if (!S.mapa) generar(true); Object.values(V).forEach(f => f()); S.tab = 'grupo'; atras = []; sel = otra = editando = seguro = null; avisa('Respaldo cargado'); } catch (e) { S = antes; seguro = null; avisa('El respaldo está dañado; no se cambió nada'); }
+      const antes = S; try { S = Object.assign(inicial(), o); limpia(); if (!S.mapa) generar(true); Object.values(V).forEach(f => f()); inicio(); S.tab = 'grupo'; if (localStorage.getItem(PC + S.id)) S.id = uid(); subiendo = null; cerrando = false; atras = []; sel = otra = editando = seguro = null; avisa('Respaldo cargado'); } catch (e) { S = antes; seguro = null; avisa('El respaldo está dañado; no se cambió nada'); }
     },
     nuevoPNJ() { const p = L.crearPNJ(D, L.azar(nuevaSemilla()), { otros: S.pnj, especie: especie() }); p.id = uid(); S.pnj.unshift(p); },
     campo(v, id) { const p = pj(id); p[v] = L.campo(D, L.azar(nuevaSemilla()), p, v, especie()); }, memoria(v, id) { const p = pj(id), antes = p.actitud; L.recordar(D, p, v); p.memoria[0].antes = antes; avisa(`${p.nombre}: ${D.ACTITUD[p.actitud]}`); },
@@ -298,8 +347,9 @@
   document.addEventListener('input', e => {
     const t = e.target; if (t.id === 'frase') { S.frase = t.value; guarda(); }
     if (t.dataset.h && borrador) { const r = t.dataset.h.split('.'), u = r.pop(); r.reduce((o, k) => o[k], borrador)[u] = t.value; }
+    if (t.id === 'nota') { S.notaB = t.value; guarda(); } if (t.id === 'titulo') { S.titulo = t.value.trim() || 'Mi campaña'; guarda(); } if (t.dataset.sube) subiendo[t.dataset.sube].vida = t.value;
     if (t.dataset.ini) { S.combate.ini[t.dataset.ini] = t.value; guarda(); }
-    if (t.dataset.c) { const p = conVida(t.dataset.id), k = t.dataset.c; if (t.type === 'number') { const n = Math.max(k === 'vel' ? 0 : 1, Math.min(999, parseInt(t.value, 10) || 0)); if (t.value) { if (k === 'max') p.pv = p.pv >= p.max ? n : Math.min(p.pv, n); p[k] = n; } } else p[k] = t.value; guarda(); }
+    if (t.dataset.c) { const p = conVida(t.dataset.id), k = t.dataset.c; if (t.type === 'number') { const n = Math.max(k === 'vel' ? 0 : 1, Math.min(k === 'nivel' ? 20 : 999, parseInt(t.value, 10) || 0)); if (t.value) { if (k === 'max') p.pv = p.pv >= p.max ? n : Math.min(p.pv, n); p[k] = n; } } else p[k] = t.value; guarda(); }
   });
   document.addEventListener('change', e => { if (e.target.id === 'tam' || e.target.id === 'cob') { S[e.target.id] = e.target.value; generar(false); guarda(); ver(); } });
   document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.d; if (d) abiertos[e.target.open ? 'add' : 'delete'](d); }, true);

@@ -59,13 +59,23 @@ const v = H(0, 0); L.cambiaVida(v, -12, 'pj'); assert(v.est.includes('Inconscien
 { // Al jugador no le llega ningún secreto
   const m = L.generar({ semilla: 3 }); m.nombre = 'SECRETO'; m.desc = 'SECRETO'; m.leido = 'SECRETO'; const pn = { ...L.crearPNJ(D, r, {}), id: 'n', oculta: 'SECRETO' };
   m.fichas = [{ id: '1', ref: 'g', bando: 'pj', x: 1, y: 1 }, { id: '2', bando: 'en', nombre: 'Enemigo 1', num: 1, pv: 7777, max: 8888, ca: 9999, est: ['Escondido'], x: 2, y: 2 }, { id: '3', bando: 'en', nombre: 'EMBOSCADA', oculta: true, pv: 1, max: 1, est: [], x: 3, y: 3 }, { id: '4', ref: 'n', bando: 'pnj', x: 4, y: 4 }];
-  const j = JSON.stringify(L.vistaJugador({ mapa: m, grupo: [{ id: 'g', nombre: 'Luz' }], pnj: [pn], mapas: ['SECRETO'], usados: ['SECRETO'], combate: { ronda: 1, i: 2, orden: [{ id: '1' }, { id: '2' }, { id: '3', ini: 5 }] } }));
+  const j = JSON.stringify(L.vistaJugador({ mapa: m, grupo: [{ id: 'g', nombre: 'Luz' }], pnj: [pn], mapas: ['SECRETO'], usados: ['SECRETO'], titulo: 'SECRETO', notas: [{ t: 'SECRETO' }], notaB: 'SECRETO', combate: { ronda: 1, i: 2, orden: [{ id: '1' }, { id: '2' }, { id: '3', ini: 5 }] } }));
   assert(!/SECRETO|EMBOSCADA|7777|8888|9999|Escondido/.test(j), j); assert(j.includes(pn.nombre) && JSON.parse(j).combate.turno === null && !j.includes('"3"')); for (const c of L.CAMPOS) assert(!j.includes(pn[c]));
   const base = { mapa: m, grupo: [], pnj: [pn], combate: null }; assert.strictEqual(L.vistaJugador(base).mapa, null, 'el mapa no se adelanta'); assert(L.vistaJugador({ ...base, mostrar: true }).mapa); assert.strictEqual(L.vistaJugador({ ...base, combate: { prep: true, ini: {} } }).mapa, null);
   assert.deepStrictEqual(Object.keys(L.vistaJugador({ ...base, cara: 'n' }).cara), ['id', 'nombre', 'av']);
   const mio = { id: 'g', nombre: 'Luz', pv: 9, max: 10, ca: 13, est: [], av: L.avatar(D, r) }; L.limpiaFicha(D, { id: 'x', pv: 500, max: 500, est: ['Invisible'], t: {}, nombre: 'Zoe', nivel: 5, car: { des: 18, fue: 'x' }, hab: ['sig', '<b>'], exp: ['sig', 'per'], av: { raza: 'nada', piel: 99 }, mias: [{ n: 'a'.repeat(99), c: 'zzz' }] }, mio);
-  assert(mio.id === 'g' && mio.pv === 9 && mio.max === 10 && !mio.est.length && !mio.t, 'el jugador no toca la vida'); assert(mio.nombre === 'Zoe' && mio.car.fue === 10 && mio.hab.length === 1 && mio.exp.length === 1 && mio.mias[0].n.length === 40 && mio.mias[0].c === 'acc');
-  assert.strictEqual(L.bonoHab(mio, D.HAB.find(h => h[0] === 'sig')), 10, 'Destreza 18, nivel 5, pericia: 4 + 6'); assert.strictEqual(L.modCar(9), -1); assert.strictEqual(L.competencia(4), 2);
+  assert(mio.id === 'g' && mio.pv === 9 && mio.max === 10 && !mio.est.length && !mio.t, 'el jugador no toca la vida'); assert(mio.nombre === 'Zoe' && !mio.nivel && mio.car.fue === 10 && mio.hab.length === 1 && mio.exp.length === 1 && mio.mias[0].n.length === 40 && mio.mias[0].c === 'acc');
+  mio.nivel = 5; assert.strictEqual(L.bonoHab(mio, D.HAB.find(h => h[0] === 'sig')), 10, 'Destreza 18, nivel 5, pericia: 4 + 6'); assert.strictEqual(L.modCar(9), -1); assert.strictEqual(L.competencia(4), 2);
+}
+{ // Subir de nivel
+  const p = { clase: 'Pícaro', nivel: 2, pv: 3, max: 15, car: { con: 14 } }; assert.strictEqual(L.vidaNivel(D, p).vida, 7); L.subeNivel(p, 7); assert.deepStrictEqual([p.nivel, p.max, p.pv, p.subio.a], [3, 22, 10, 3]);
+  const n = (c, de, a) => L.novedades(D, { clase: c }, de, a), t = x => JSON.stringify(x);
+  assert(/Puntería firme/.test(t(n('Pícaro', 2, 3))) && /2d6/.test(t(n('Pícaro', 2, 3))) && /subclase/.test(t(n('Pícaro', 2, 3).elige))); assert(!/Esquiva/.test(t(n('Pícaro', 2, 3))));
+  assert(/\+3/.test(t(n('Pícaro', 4, 5))) && /Esquiva/.test(t(n('Pícaro', 4, 5)))); assert(/dote/.test(t(n('Pícaro', 9, 10)))); assert(!/dote/.test(t(n('Brujo', 9, 10))));
+  const w = t(n('Warlock', 1, 2)); assert(/2 invocaciones nuevas/.test(w) && /1 conjuro nuevo/.test(w) && /2 espacios/.test(w) && /Astucia mágica/.test(w)); assert(/nivel 2/.test(t(n('Brujo', 2, 3).gana))); assert(/manual/.test(t(n('Artífice', 1, 2))));
+  for (const c of ['Pícaro', 'Brujo', 'Mago']) for (let i = 1; i < 20; i++) { const x = n(c, i, i + 1); assert(!/undefined|NaN/.test(t(x))); }
+  assert.strictEqual(L.vidaNivel(D, { clase: 'Mago', car: { con: 3 } }).vida, 1); const m = { clase: 'x', nivel: 20, pv: 1, max: 1 }; L.subeNivel(m, 5); assert(m.nivel === 20 && m.max === 1); const k = { nivel: 1, pv: 0, max: 5 }; L.subeNivel(k, 5); assert(k.pv === 0, 'subir no levanta a un caído');
+  assert.strictEqual(D.PACTO.length, 20);
 }
 console.log('Todo bien:', mapas, 'terrenos,', gente.length, 'PNJ');
 const m = L.generar({ tipo: 'cueva', cosas: ['agua', 'altar'], tam: 'medio', semilla: 77 }); console.log(m.c.map((f, y) => [...f].map((c, x) => m.o[x + ',' + y] ? m.o[x + ',' + y][0].toUpperCase() : c).join('')).join('\n'));

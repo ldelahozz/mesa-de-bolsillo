@@ -254,11 +254,11 @@
 
   const modCar = v => Math.floor(((v || 10) - 10) / 2), competencia = n => 2 + Math.floor(((n || 1) - 1) / 4), signo = n => (n < 0 ? '−' : '+') + Math.abs(n);
   const bonoHab = (p, h) => modCar((p.car || {})[h[2]]) + ((p.exp || []).includes(h[0]) ? 2 : (p.hab || []).includes(h[0]) ? 1 : 0) * competencia(p.nivel);
-  // Lo que un jugador puede cambiar de su propia hoja. La vida, los estados y los turnos son del DM.
+  // Lo que un jugador puede cambiar de su propia hoja. La vida, el nivel, los estados y los turnos son del DM.
   function limpiaFicha(D, o, p) {
     if (!o || typeof o !== 'object') return p;
     const txt = (v, n) => String(typeof v === 'string' || typeof v === 'number' ? v : '').slice(0, n), num = (v, a, b, x) => Number.isFinite(Number(v)) ? Math.max(a, Math.min(b, Math.round(Number(v)))) : x, r = {};
-    r.nombre = txt(o.nombre, 40).trim() || p.nombre; r.clase = txt(o.clase, 40); r.nivel = num(o.nivel, 1, 20, p.nivel || 1); r.ca = num(o.ca, 1, 40, p.ca);
+    r.nombre = txt(o.nombre, 40).trim() || p.nombre; r.clase = txt(o.clase, 40); r.ca = num(o.ca, 1, 40, p.ca);
     r.car = {}; for (const k of Object.keys(D.CAR)) r.car[k] = num((o.car || {})[k], 1, 30, 10);
     const ids = D.HAB.map(h => h[0]); r.hab = ids.filter(k => Array.isArray(o.hab) && o.hab.includes(k)); r.exp = r.hab.filter(k => Array.isArray(o.exp) && o.exp.includes(k));
     r.rol = {}; for (const [k] of D.ROL) r.rol[k] = txt((o.rol || {})[k], 120);
@@ -266,6 +266,34 @@
     const a = o.av || {}, z = Object.keys(D.RAZA).includes(a.raza) ? a.raza : p.av.raza, L = { piel: D.RAZA[z].piel, pelo: D.PELO, color: D.TINTE, tocado: D.TOCADO, ropa: D.ROPA, arma: D.ARMA, barba: [0, 1] };
     r.av = { raza: z }; for (const k in L) r.av[k] = num(a[k], 0, L[k].length - 1, 0);
     return Object.assign(p, r);
+  }
+
+  // ---- Subir de nivel. Lo decide el DM.
+  const clasePlana = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace('warlock', 'brujo').replace('rogue', 'picaro');
+  const claseDe = (D, p) => D.CLASE.find(x => clasePlana(p && p.clase).includes(x[0]));
+  function vidaNivel(D, p) { const c = D.VIDA_NIVEL.find(x => clasePlana(p.clase).includes(x[0])); return { vida: Math.max(1, (c ? c[1] : 5) + modCar((p.car || {}).con)), clase: !!c, con: !!(p.car && p.car.con) }; }
+  function subeNivel(p, vida) {
+    const de = p.nivel || 1; if (de >= 20) return p; vida = Math.max(1, Math.min(99, Math.round(Number(vida)) || 1));
+    p.nivel = de + 1; p.max += vida; if (p.pv > 0) p.pv += vida; p.subio = { de, a: de + 1, vida }; return p;
+  }
+  // Qué cambia entre dos niveles: lo que gana y lo que tiene que elegir
+  function novedades(D, p, de, a) {
+    const c = claseDe(D, p), gana = [], elige = [], v = (n, s, l) => `${n} ${n === 1 ? s : l}`;
+    if (competencia(a) > competencia(de)) gana.push({ n: 'Bono de competencia', t: `Sube a +${competencia(a)}. La app ya lo suma en tus habilidades.` });
+    if (!c) { elige.push('Mira en tu manual qué gana tu clase y apúntalo en Mis habilidades.'); return { gana, elige }; }
+    for (const r of c[2]) if (r[0] > de && r[0] <= a) gana.push({ n: r[1], t: r[3] + (r[4] ? ' ' + r[4](a) : '') });
+      else if (r[0] <= de && r[4] && r[4](a) !== r[4](de)) gana.push({ n: r[1], t: r[4](a) });
+    if (c[0] === 'bruj') {
+      const x = D.PACTO[de - 1], y = D.PACTO[a - 1];
+      if (y[4] > x[4]) gana.push({ n: 'Espacios más fuertes', t: `Tus espacios de conjuro ahora son de nivel ${y[4]}.` });
+      if (y[0] > x[0]) elige.push(`Elige ${v(y[0] - x[0], 'invocación nueva', 'invocaciones nuevas')}.`); if (y[1] > x[1]) elige.push(`Elige ${v(y[1] - x[1], 'truco nuevo', 'trucos nuevos')}.`); if (y[2] > x[2]) elige.push(`Elige ${v(y[2] - x[2], 'conjuro nuevo', 'conjuros nuevos')}.`);
+    }
+    const E = D.ELIGE[c[0]];
+    for (let n = de + 1; n <= a; n++) {
+      if (E[n]) elige.push(E[n]); if (E.dote.includes(n)) elige.push('Mejora tus características o elige una dote. Si sube tu Constitución, dile al DM: también cambia tu vida.');
+      if (E.sub.includes(n)) elige.push('Tu subclase te da algo nuevo. Míralo en tu manual y apúntalo en Mis habilidades.'); if (n === 19) elige.push('Elige un don épico.');
+    }
+    return { gana, elige };
   }
 
   const contrae = s => s.replace(/\bde el\b/g, 'del').replace(/\ba el\b/g, 'al');
@@ -310,6 +338,6 @@
     });
   }
 
-  const L = { OBJ, COBERTURA, DIFICIL, bloquea, velocidad, inactivo, nuevoTurno, restante, pasos, ruta, oportunidad, cambiaVida, salud, vistaJugador, modCar, competencia, signo, bonoHab, limpiaFicha, TIPOS, TAM, CAMPOS, azar, leerFrase, generar, conectado, libres, cerrada, celda, clave, entrada, huecos, distancia, textoDistancia, cobertura, describir, avatar, campo, crearPNJ, recordar, improvisar };
+  const L = { OBJ, COBERTURA, DIFICIL, bloquea, velocidad, inactivo, nuevoTurno, restante, pasos, ruta, oportunidad, cambiaVida, salud, vistaJugador, modCar, competencia, signo, bonoHab, limpiaFicha, claseDe, vidaNivel, subeNivel, novedades, TIPOS, TAM, CAMPOS, azar, leerFrase, generar, conectado, libres, cerrada, celda, clave, entrada, huecos, distancia, textoDistancia, cobertura, describir, avatar, campo, crearPNJ, recordar, improvisar };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else raiz.L = L;
 })(typeof self !== 'undefined' ? self : this);
