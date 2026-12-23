@@ -1,8 +1,11 @@
 # Mesa de bolsillo
 
+## [▶ Abrir la app](https://ldelahozz.github.io/mesa-de-bolsillo/)
+
 Apoyo visual para jugar D&D en persona. El DM lleva terrenos, turnos y PNJ; cada jugador consulta su personaje en su celular.
 
-- Es una página estática: abre `index.html` desde cualquier servidor web.
+- Aquí está el código. Para jugar, usa el enlace de arriba; no hay que instalar nada.
+- Es una página estática: también sirve desde cualquier servidor web.
 - Las partidas se guardan en el celular del DM. No se suben a este repositorio.
 - Los jugadores entran con un código y se conectan directo al celular del DM (PeerJS).
 - Pruebas: `node pruebas.js`
