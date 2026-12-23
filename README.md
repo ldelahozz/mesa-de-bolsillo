@@ -6,6 +6,9 @@ Apoyo visual para jugar D&D en persona. El DM lleva terrenos, turnos y PNJ; cada
 
 - Aquí está el código. Para jugar, usa el enlace de arriba; no hay que instalar nada.
 - Es una página estática: también sirve desde cualquier servidor web.
+- `index.html` se genera: edita `base.html` y los `.js`, y corre `node armar.js` y `node pruebas.js`.
+- Los celulares se conectan directo entre ellos (PeerJS, licencia MIT). Si no pueden, los datos pasan cifrados por servidores públicos de mensajes MQTT.
+- Letras Alegreya, Alegreya Sans y Grenze Gotisch, con licencia SIL Open Font 1.1.
 - Las partidas se guardan en el celular del DM. No se suben a este repositorio.
 - Los jugadores entran con un código y se conectan directo al celular del DM (PeerJS).
 - Pruebas: `node pruebas.js`

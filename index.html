@@ -3,8 +3,14 @@
 <meta name="claude:search" content="Ayudante de celular para dirigir D&D en persona. Convierte una frase en un mapa de combate con cuadrícula, distancias y cobertura; lleva la vida, los estados y los turnos con acción, acción adicional, reacción y movimiento; tiene modo de DM y de jugador; genera PNJ con avatar y memoria; y sugiere giros para improvisar. Aspecto de fantasía oscura: cuero, oro viejo, pergamino y mapas pintados.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Alegreya:ital,wght@0,400;0,600;1,500&family=Grenze+Gotisch:wght@500;600&display=swap" media="print" onload="this.media='all'">
 <style>
+@font-face{font-family:'Alegreya';font-style:italic;font-weight:500;font-display:swap;src:url(letras/alegreya-500i.woff2) format('woff2')}
+@font-face{font-family:'Alegreya';font-style:normal;font-weight:400;font-display:swap;src:url(letras/alegreya-400.woff2) format('woff2')}
+@font-face{font-family:'Alegreya';font-style:normal;font-weight:600;font-display:swap;src:url(letras/alegreya-400.woff2) format('woff2')}
+@font-face{font-family:'Alegreya Sans';font-style:normal;font-weight:500;font-display:swap;src:url(letras/alegreyasans-500.woff2) format('woff2')}
+@font-face{font-family:'Alegreya Sans';font-style:normal;font-weight:700;font-display:swap;src:url(letras/alegreyasans-700.woff2) format('woff2')}
+@font-face{font-family:'Grenze Gotisch';font-style:normal;font-weight:500;font-display:swap;src:url(letras/grenzegotisch-500.woff2) format('woff2')}
+@font-face{font-family:'Grenze Gotisch';font-style:normal;font-weight:600;font-display:swap;src:url(letras/grenzegotisch-500.woff2) format('woff2')}
 :root{color-scheme:dark;--bg:#17100d;--panel:#241914;--ink:#ecdfc4;--tenue:#bfab88;--oro:#c9a25a;--linea:#594128;--sangre:#8c1f1a;--perg:#dcc99e;--tinta:#2a1710}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(120% 60vh at 50% 0,#3a251a,transparent) no-repeat,var(--bg);color:var(--ink);font:18px/1.5 Alegreya,Georgia,serif;overflow-x:clip;padding-bottom:92px}
@@ -83,10 +89,1166 @@ button.mal{color:#ffb0a2;border-color:#c23a2e}p.mal{color:#ffb0a2}
 @media(min-width:860px){.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}button:active{transform:none}}
 </style></head><body>
-<main id="vista"></main>
+<main id="vista"><h1>Mesa de bolsillo</h1><p id="arranque">Abriendo…</p><noscript><p>Activa JavaScript en tu navegador para usar la app.</p></noscript></main>
 <nav id="nav" aria-label="Secciones"></nav>
 <div id="aviso" role="status" hidden></div>
 <div id="anuncio" role="status" hidden></div>
 <section id="mesa" aria-label="Mapa para la mesa" hidden><canvas id="mapa2" aria-label="Mapa"></canvas><div><span id="medida2"></span><button data-a="salirMesa">Salir</button></div></section>
-<script src="datos.js"></script><script src="logica.js"></script><script src="arte.js"></script><script src="red.js"></script><script src="app.js"></script>
+<script>
+// Avisa en vez de quedarse en blanco, y cubre lo que falta en navegadores viejos
+window.onerror=function(m){var a=document.getElementById('arranque');if(a)a.textContent='No se pudo abrir en este navegador. Actualízalo o prueba con otro. ('+m+')'};
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){var q=r&&r.length?r:[r||0],m=Math.min(w,h)/2,c=[0,1,2,3].map(function(i){var v=q.length===4?q[i]:q.length===1?q[0]:q[i%2]||0;return Math.min(v,m)});this.moveTo(x+c[0],y);this.arcTo(x+w,y,x+w,y+h,c[1]);this.arcTo(x+w,y+h,x,y+h,c[2]);this.arcTo(x,y+h,x,y,c[3]);this.arcTo(x,y,x+w,y,c[0]);this.closePath()};
+</script>
+<script>
+// Todo el texto y el catálogo de piezas. Para añadir contenido basta con sumar líneas a estas listas.
+(function (raiz) {
+  'use strict';
+  const D = {
+    LUGAR: {
+      cueva: {
+        vista: ['La luz apenas entra tres pasos; después, la piedra se la traga.', 'El techo baja y sube como el paladar de una bestia dormida.', 'Vetas pálidas cruzan las paredes y brillan cuando alguien mueve la antorcha.', 'El suelo baja en escalones que nadie talló.', 'La cueva se abre de golpe: la voz se pierde antes de tocar el fondo.', 'Raíces negras cuelgan del techo y rozan los hombros al pasar.', 'Las paredes están pulidas a la altura de la cintura, como si algo se frotara ahí cada noche.'],
+        sonido: ['Una gota cae, espera, y vuelve a caer.', 'El eco devuelve los pasos con un instante de más.', 'Algo pequeño corre entre las piedras y se detiene cuando ustedes se detienen.', 'El viento entra por una grieta y suena casi como una palabra.', 'Muy abajo, la roca cruje como madera vieja.'],
+        olor: ['Huele a tierra mojada y a metal.', 'El aire es frío y sabe a sal.', 'Un olor dulce y rancio viene del fondo.', 'Huele a humo viejo: alguien hizo fuego aquí hace días.', 'El aire está quieto, tibio, como un aliento.'],
+        detalle: ['En la pared hay marcas de uñas; van hacia adentro.', 'Una bota sola descansa sobre una roca, todavía seca.', 'Alguien apiló siete piedras con mucho cuidado.', 'Hay huellas que entran. Ninguna sale.', 'Unos hongos azules se apagan cuando alguien habla.', 'Un hilo rojo está atado a una estalagmita y se pierde en la oscuridad.']
+      },
+      calabozo: {
+        vista: ['Los pasillos son tan estrechos que los hombros rozan la piedra.', 'Las rejas están abiertas, dobladas desde dentro.', 'Una sola antorcha arde, y nadie recuerda haberla encendido.', 'Los bloques encajan tan bien que no cabe una hoja de cuchillo entre ellos.', 'Cadenas sin dueño cuelgan a distintas alturas.'],
+        sonido: ['Una cadena se balancea sin que haya viento.', 'Alguien tararea al otro lado del muro y calla.', 'Las ratas corren todas en la misma dirección.', 'Una puerta se cierra lejos, despacio.'],
+        olor: ['Huele a óxido y a paja podrida.', 'Huele a cera recién apagada.', 'El aire está encerrado desde hace años.', 'Hay un olor a pan, absurdo aquí abajo.'],
+        detalle: ['En la pared hay cientos de rayas; la última está fresca.', 'Un plato con comida todavía humea en el suelo.', 'Alguien grabó un mapa en la piedra y luego lo tachó.', 'Una llave cuelga justo fuera del alcance de una celda.', 'Un nombre se repite en todos los muros.']
+      },
+      salon: {
+        vista: ['Los estandartes cuelgan inmóviles, y uno está al revés.', 'Las columnas suben hasta una oscuridad donde se mueven alas.', 'La alfombra está gastada en el centro, menos en un punto que todos evitaron pisar.', 'Los vitrales pintan el suelo de rojo y azul.', 'La mesa está puesta para más invitados de los que caben.'],
+        sonido: ['Cada paso suena como si hubiera otro detrás.', 'Una copa rueda y se detiene sola.', 'Se oye música, muy tenue, de una fiesta que ya terminó.', 'El fuego chisporrotea al ritmo de una respiración.'],
+        olor: ['Huele a incienso y a vino derramado.', 'Huele a flores que llevan días muertas.', 'Hay olor a cera, polvo y perfume caro.', 'Huele a carne asada, pero no hay cocina cerca.'],
+        detalle: ['Los ojos de un retrato fueron recortados con cuidado.', 'Hay un guante blanco sobre el suelo, con la palma manchada.', 'Un trono vacío tiene el cojín todavía hundido.', 'En una silla alguien talló: «no brindes».', 'Todas las velas arden a la misma altura exacta.']
+      },
+      dormitorio: {
+        vista: ['La cama está hecha con precisión militar; todo lo demás está revuelto.', 'Las cortinas están cosidas entre sí para que no entre la luz.', 'Un espejo cubierto con una sábana ocupa media pared.', 'Hay ropa de tres tallas distintas en el mismo armario.', 'La luna entra por la ventana y se detiene al pie de la cama.'],
+        sonido: ['Las tablas crujen un segundo después de cada paso.', 'Dentro del armario algo se acomoda.', 'Un reloj suena, pero no se ve ninguno.', 'Alguien camina en el piso de arriba. No hay piso de arriba.'],
+        olor: ['Huele a lavanda y a medicina.', 'Huele a papel quemado.', 'Las sábanas huelen a mar.', 'Hay olor a vela recién soplada.'],
+        detalle: ['Bajo la almohada asoma la esquina de una carta.', 'La cerradura está del lado equivocado de la puerta.', 'Una muñeca mira hacia la pared.', 'Hay un diario abierto; la tinta aún no se seca.', 'Alguien contó monedas sobre la mesa y olvidó una.']
+      },
+      patio: {
+        vista: ['Los muros proyectan una sombra que parte el patio en dos.', 'La hierba crece entre las losas, menos en un círculo perfecto.', 'Las almenas están vacías, pero hay lanzas apoyadas en ellas.', 'Un carro volcado dejó un rastro de grano que nadie recogió.'],
+        sonido: ['Una polea chirría con el viento.', 'Los cuervos callan todos a la vez.', 'Detrás del portón alguien arrastra algo pesado.', 'Una campana suena una vez y no termina.'],
+        olor: ['Huele a establo y a lluvia próxima.', 'Huele a hierro caliente de una forja cercana.', 'Llega olor a sopa desde alguna ventana.', 'Hay humo, y no es de leña.'],
+        detalle: ['Un caballo ensillado espera sin jinete.', 'Hay una flecha clavada en la puerta, con una cinta.', 'Alguien dibujó un rostro con tiza en el suelo.', 'La cuerda del pozo está cortada.', 'Una ventana se cierra justo cuando ustedes miran.']
+      },
+      bosque: {
+        vista: ['Los árboles crecen tan juntos que el cielo es un rumor.', 'La niebla llega a las rodillas y no se mueve.', 'El camino se divide y ambos lados parecen iguales.', 'La luz cae en columnas verdes, llenas de polvo.'],
+        sonido: ['Los pájaros imitan algo que suena a risa.', 'Una rama se rompe a la izquierda. Luego otra, más cerca.', 'Los grillos se apagan por zonas, como si algo avanzara.', 'El viento mueve las copas, pero abajo no se siente.'],
+        olor: ['Huele a resina y a tierra removida.', 'Huele a flores que no son de esta estación.', 'Hay olor a animal mojado.', 'El aire huele a tormenta.'],
+        detalle: ['Un listón rojo cuelga de cada tercer árbol.', 'Hay un zapato de niño en el centro del camino.', 'Un tronco tiene una puerta tallada, sin pomo.', 'Las ramas rotas están a tres metros de altura.', 'Alguien dejó una taza de té, aún tibia.']
+      }
+    },
+    COSA: {
+      agua: ['El agua es negra y está demasiado quieta.', 'El agua cubre hasta las pantorrillas y está helada.', 'En el agua se refleja una luz que no está arriba.'],
+      altar: ['El altar tiene un surco oscuro que baja hasta el suelo.', 'Sobre el altar hay ofrendas de hoy.', 'El altar está tibio al tacto.'],
+      fuego: ['El fuego arde bajo, con las llamas inclinadas hacia ustedes.', 'Alguien alimentó el fuego hace muy poco.'],
+      columna: ['Una de las columnas está partida y aun así sostiene el techo.', 'Las columnas dejan franjas de sombra donde cabe una persona.'],
+      trono: ['El trono mira hacia la entrada, como si esperara.', 'El trono tiene marcas de dientes en un brazo.'],
+      cofre: ['Un cofre descansa a la vista, demasiado a la vista.', 'El polvo alrededor del cofre está intacto.'],
+      barril: ['Uno de los barriles gotea algo espeso.', 'Los barriles tienen un sello que nadie del lugar usa.'],
+      mesa: ['Las mesas fueron empujadas para formar una barrera.', 'Sobre una mesa hay una partida de cartas sin terminar.'],
+      estanteria: ['Falta un solo libro en los estantes, y el hueco no tiene polvo.', 'Los libros están ordenados al revés, con el lomo hacia la pared.'],
+      cama: ['Una de las camas todavía está tibia.', 'Alguien duerme bajo las mantas, o eso parece.'],
+      escombro: ['Los escombros cayeron hace poco: el polvo sigue en el aire.', 'Entre los escombros asoma una mano de piedra.'],
+      roca: ['Las rocas parecen colocadas, no caídas.'], arbol: ['Un árbol torcido no tiene una sola hoja.'],
+      estalagmita: ['Las estalagmitas se alzan como una fila de centinelas.'], pozo: ['Del pozo sube aire caliente.']
+    },
+    RAZA: {
+      humano: { n: 'Humano', f: 'Humana', piel: ['#c99a78', '#a06f4c', '#5e3b27'] }, elfo: { n: 'Elfo', f: 'Elfa', piel: ['#d2ab8c', '#b58763', '#7d7391'] },
+      enano: { n: 'Enano', f: 'Enana', piel: ['#bd8563', '#955f41'] }, mediano: { n: 'Mediano', f: 'Mediana', piel: ['#c79470', '#8a5a3b'] },
+      orco: { n: 'Orco', f: 'Orca', piel: ['#75804f', '#5b7062'] }, tiefling: { n: 'Tiefling', f: 'Tiefling', piel: ['#96463c', '#6d4a78', '#4d5c80'] }
+    },
+    PELO: ['Rapado', 'Corto', 'Largo', 'Trenza', 'Cresta', 'Rizado'],
+    TINTE: ['#1f1916', '#4a2e1c', '#7d4522', '#a88850', '#b9b5aa', '#5c1f22', '#4a4d55'],
+    TOCADO: ['Nada', 'Capucha', 'Casco', 'Sombrero', 'Diadema'],
+    ROPA: ['#2c3f52', '#6b211c', '#3b4a30', '#46324f', '#75552a', '#2c2c2f', '#523724'],
+    ARMA: ['Nada', 'Daga', 'Bastón', 'Espada', 'Arco', 'Hacha'],
+    NOMBRE: {
+      m: ['Bruno', 'Teo', 'Osvaldo', 'Ciro', 'Matías', 'Fermín', 'Galo', 'Isidro', 'Lázaro', 'Néstor', 'Rogelio', 'Silvano', 'Ulises', 'Valerio', 'Anselmo', 'Darío', 'Eloy', 'Hernán', 'Joaco', 'Tobías'],
+      f: ['Alba', 'Brígida', 'Celia', 'Dalia', 'Elvira', 'Fátima', 'Greta', 'Inés', 'Jacinta', 'Leonor', 'Marcela', 'Nadia', 'Olivia', 'Petra', 'Renata', 'Sabina', 'Tamar', 'Úrsula', 'Vera', 'Yolanda']
+    },
+    APODO: { m: ['el Tuerto', 'el Callado', 'el Zurdo', 'el Cojo', 'Tres Dedos'], f: ['la Tuerta', 'la Callada', 'la Zurda', 'la Coja', 'Tres Dedos'] },
+    APELLIDO: ['Piedrahonda', 'Valverde', 'Cuervo', 'Montenegro', 'del Molino', 'Salobre', 'Espino', 'Luna', 'Ferro', 'Quebranta'],
+    OFICIO: [['herrero', 'herrera'], ['posadero', 'posadera'], ['guardia', 'guardia'], ['sepulturero', 'sepulturera'], ['curandero', 'curandera'], ['mercader', 'mercader'], ['bardo', 'barda'], ['cazador', 'cazadora'], ['escribano', 'escribana'], ['cocinero', 'cocinera'], ['contrabandista', 'contrabandista'], ['monje', 'monja'], ['noble en desgracia', 'noble en desgracia'], ['veterano de guerra', 'veterana de guerra'], ['cartógrafo', 'cartógrafa'], ['carcelero', 'carcelera'], ['ladrón', 'ladrona'], ['minero', 'minera']],
+    PNJ: {
+      haciendo: ['Limpia un anillo con la manga y lo esconde al verlos.', 'Cuenta monedas en voz baja y pierde la cuenta.', 'Discute con alguien que no está.', 'Cose una herida propia, sin quejarse.', 'Intenta abrir una caja y finge que es suya.', 'Lee una carta, la dobla, la vuelve a abrir.', 'Da de comer a un perro que no deja de gruñir.', 'Borra algo del suelo con el pie.', 'Afila un cuchillo que ya está afilado.', 'Come de pie, mirando la puerta.', 'Ensaya una disculpa frente a la pared.', 'Carga un bulto demasiado pesado y rechaza ayuda.', 'Tira los dados a solas y sonríe con cada resultado.', 'Dibuja el rostro de alguien que no recuerda bien.'],
+      quiere: ['Que se vayan antes del anochecer.', 'Que alguien entregue un paquete sin hacer preguntas.', 'Encontrar a su hermano, que entró y no salió.', 'Recuperar un objeto que perdió apostando.', 'Que le crean, por una vez.', 'Comprar su salida de este lugar.', 'Que un nombre concreto no se vuelva a mencionar.', 'Compañía para una noche: no quiere dormir a solas.', 'Vengarse de alguien que también lo aprecia.', 'Saber si el grupo trabaja para quien teme.', 'Terminar lo que empezó hace diez años.', 'Que alguien más tome la decisión.'],
+      oculta: ['Fue quien abrió la puerta aquella noche.', 'Ya había visto a uno de ustedes, en un sueño.', 'Trabaja para el enemigo, pero solo por miedo.', 'El objeto que buscan lo vendió ayer.', 'No es quien dice ser; tomó el nombre de un muerto.', 'Tiene una enfermedad sin cura y nadie lo sabe.', 'Escribe a alguien poderoso cada semana.', 'Sabe la salida, y sabe lo que cuesta.', 'Dejó atrás a su compañero para salvarse.', 'Tiene la llave colgada al cuello.', 'Debe una vida, y se la van a cobrar pronto.', 'Le gusta más el monstruo que la gente del pueblo.'],
+      voz: ['Habla bajito y obliga a acercarse.', 'Responde siempre con otra pregunta.', 'Deja las frases a medias.', 'Usa refranes que se inventa.', 'Repite la última palabra que le dicen.', 'Habla rapidísimo y luego pide perdón.', 'Se ríe antes de decir algo triste.', 'Hace pausas larguísimas y no parpadea.', 'Trata a todos de usted, incluso a los perros.', 'Mira la boca, nunca los ojos.', 'Habla de sí en tercera persona.', 'Suspira antes de cada «sí».'],
+      reaccion: ['Los trata como si ya les debiera dinero.', 'Se fija primero en sus armas y después en sus caras.', 'Elige a uno del grupo y solo le habla a él.', 'Finge que los estaba esperando.', 'Baja la voz y mira detrás de ustedes.', 'Les ofrece asiento, pero no el que está junto a la puerta.'],
+      reaccionElfo: ['Baja la mirada: en su infancia le dijeron que mirar a un elfo trae mala suerte.', 'Pregunta cuántos años tienen y no se cree la respuesta.', 'Cree que todos los elfos se conocen y pregunta por uno.', 'Les habla en un élfico terrible, con mucho orgullo.', 'Hace cuentas: los elfos viven mucho y pueden recordar lo que nadie más recuerda.'],
+      frase: ['«Llegan tarde. O demasiado temprano, depende.»', '«Yo no vi nada, y lo vi muy bien.»', '«Si preguntan por mí, digan que estaba triste.»', '«Eso no se compra. Pero hagan una oferta.»', '«La última persona que me ayudó sigue ahí abajo.»', '«No es una amenaza. Es un pronóstico.»', '«¿Ustedes también la oyen, o solo yo?»', '«Aquí las puertas se cierran por educación.»', '«Tengo una regla, y hoy la voy a romper.»', '«Confíen en mí. No, mejor no.»']
+    },
+    VINCULO: ['Le debe un favor a {otro}.', 'No se habla con {otro} desde hace años.', 'Creció con {otro}.', 'Sospecha que {otro} le robó.', 'Está protegiendo a {otro}.', 'Le escribe cartas a {otro} y no las envía.'],
+    MEMORIA: [
+      { id: 'ayuda', b: 'Ayuda', d: 1, t: 'El grupo le ayudó.', luego: 'Les avisa de un peligro sin que pregunten.' },
+      { id: 'vida', b: 'Perdón', d: 2, t: 'El grupo le perdonó la vida.', luego: 'Aparece cuando más lo necesitan, y no sabe explicar por qué.' },
+      { id: 'pago', b: 'Buen pago', d: 1, t: 'El grupo le pagó bien.', luego: 'Les guarda la mejor información, por un poco más.' },
+      { id: 'mentira', b: 'Mentira', d: -1, t: 'El grupo le mintió.', luego: 'Repite la mentira en voz alta frente a otros, para probarlos.' },
+      { id: 'amenaza', b: 'Amenaza', d: -2, t: 'El grupo le amenazó.', luego: 'Ya no llega sin compañía.' },
+      { id: 'robo', b: 'Robo', d: -2, t: 'El grupo le robó.', luego: 'Describe sus caras a quien quiera pagar.' }
+    ],
+    ACTITUD: { '-2': 'Hostil', '-1': 'Desconfía', 0: 'Neutral', 1: 'Amable', 2: 'Leal' },
+    IMPRO: {
+      giro: ['{pnj} aparece y pide que se detengan: el enemigo es de su familia.', 'Lo que buscan ya no está. En su lugar hay una nota dirigida a uno de ustedes.', 'Uno de los enemigos se rinde y ofrece un trato mejor que la recompensa.', '{pnj} lleva puesto el objeto que creían perdido.', 'Alguien cierra la salida de {lugar} desde fuera.', 'El enemigo los llama por su nombre, y se equivoca solo en uno.', 'Quien les encargó la misión llega en persona, con mucha prisa.', 'Encuentran un retrato suyo, pintado hace cien años.', '{pnj} confiesa algo pequeño para tapar algo enorme.', 'Otro grupo llega con la misma misión y el mismo contrato.'],
+      obstaculo: ['El suelo cede: quien esté en el centro de {lugar} cae a un nivel inferior.', 'La única luz se apaga y algo se mueve antes de que vuelva.', 'Un rehén está justo en la línea de tiro.', 'Empieza a entrar agua en {lugar}. En tres rondas llegará a la cintura.', 'La puerta solo abre desde los dos lados a la vez.', 'Un ruido fuerte atrae a algo más grande que todos los presentes.', 'El humo llena {lugar}: nadie ve a más de dos casillas.', 'El puente aguanta el peso de una persona, no de dos.', 'La cerradura exige un secreto dicho en voz alta.', 'Una alarma mágica repite cada palabra que dicen, a gritos.'],
+      encuentro: ['{pnj} huye de alguien y se esconde detrás de ustedes.', 'Un guardia aburrido les ofrece pasar si ganan una apuesta.', 'Una criatura herida bloquea el paso y no quiere pelear.', '{pnj} vende algo que les robaron la semana pasada.', 'Dos enemigos discuten entre sí y piden al grupo que decida quién tiene razón.', 'Un espíritu cree que ustedes son sus invitados y sirve la cena.', '{pnj} está a punto de hacer una estupidez muy valiente.', 'Un niño conoce {lugar} mejor que nadie y cobra en dulces.', 'Un mensajero trae una carta para alguien que murió hoy.', 'Un cazador sigue el mismo rastro y no quiere compartir la presa.'],
+      pista: ['Una marca en la pared coincide con el anillo de {pnj}.', 'El cadáver tiene en la mano un botón que no es de su ropa.', 'Un mapa de {lugar} muestra una habitación que no existe.', '{pnj} sabe un detalle que nadie le contó.', 'Las huellas cambian de tamaño a mitad del camino.', 'Una canción popular describe exactamente lo que acaba de pasar.', 'La fecha de la carta es de mañana.', 'Alguien limpió la sangre, pero solo la de un lado.', 'El sello de cera es del mismo color que las velas del enemigo.', 'Un perro reconoce a quien juraba no haber estado aquí.'],
+      consecuencia: ['Lo que hicieron ya se cuenta en la taberna, y {pnj} lo cuenta mal.', 'Alguien que ayudaron deja un regalo, y una deuda.', 'El precio de todo sube: el pueblo tiene miedo.', '{pnj} ocupa el lugar de quien cayó.', 'Hay carteles con sus caras. Uno se parece demasiado.', 'Un enemigo que dejaron ir vuelve, y pide ayuda.', 'La puerta que abrieron sigue abierta.', 'Un sacerdote les pide que juren que no fueron ustedes.', 'El arma que tomaron empieza a susurrar un nombre.', '{pnj} pagó por algo que hicieron ustedes.'],
+      reaccion: ['{pnj} se ríe, y luego nota que hablan en serio.', '{pnj} dice que sí demasiado rápido.', '{pnj} pide hablar a solas con quien menos ha hablado.', '{pnj} se ofende, pero no se va.', '{pnj} ofrece la mitad de lo que piden y un secreto.', '{pnj} mira la puerta, traga saliva y cambia de tema.', '{pnj} llora sin hacer ruido y sigue trabajando.', '{pnj} les pide que lo repitan delante de un testigo.', '{pnj} acepta, con una condición ridícula que cumple al pie de la letra.', '{pnj} les devuelve la pregunta.']
+    },
+    IMPRO_N: { giro: 'Un giro', obstaculo: 'Un obstáculo', encuentro: 'Un encuentro', pista: 'Una pista', consecuencia: 'Una consecuencia', reaccion: 'Cómo reacciona' },
+    // Condiciones y acciones resumidas del SRD 5.2.1
+    ESTADOS: {
+      Escondido: 'Cuenta como Invisible mientras siga oculto. Se acaba si ataca, hace ruido, lanza un conjuro con voz o lo encuentran.',
+      Derribado: 'Solo puede arrastrarse (cuesta el doble) o gastar media velocidad en levantarse. Ataca con desventaja. Contra él: ventaja a 5 pies, desventaja desde más lejos.',
+      Agarrado: 'Velocidad 0. Desventaja al atacar a quien no lo agarra.', Apresado: 'Velocidad 0. Lo atacan con ventaja y él ataca con desventaja. Desventaja en salvaciones de Destreza.',
+      Asustado: 'Desventaja en pruebas y ataques mientras vea lo que teme. No puede acercarse por voluntad propia.', Hechizado: 'No puede atacar ni dañar a quien lo hechizó, que tiene ventaja al tratar con él.',
+      Envenenado: 'Desventaja en ataques y pruebas.', Cegado: 'No ve. Lo atacan con ventaja y él ataca con desventaja.', Ensordecido: 'No oye y falla las pruebas que lo requieran.',
+      Invisible: 'Lo atacan con desventaja y él ataca con ventaja, salvo contra quien pueda verlo.', Incapacitado: 'Sin acción, acción adicional ni reacción. Pierde la concentración y no puede hablar.',
+      Aturdido: 'Incapacitado. Falla salvaciones de Fuerza y Destreza. Lo atacan con ventaja.', Paralizado: 'Incapacitado y velocidad 0. Falla salvaciones de Fuerza y Destreza. Lo atacan con ventaja; a 5 pies, todo golpe es crítico.',
+      Petrificado: 'Incapacitado y velocidad 0. Falla salvaciones de Fuerza y Destreza. Lo atacan con ventaja, pero resiste todo el daño.', Inconsciente: 'Incapacitado, derribado y velocidad 0. Falla salvaciones de Fuerza y Destreza. Lo atacan con ventaja; a 5 pies, todo golpe es crítico.'
+    },
+    ACCIONES: [
+      ['Atacar', 'Un ataque con arma o sin armas. Puedes sacar o guardar un arma como parte del ataque.'], ['Correr', 'Ganas movimiento extra igual a tu velocidad este turno.'], ['Destrabarse', 'Tu movimiento no provoca ataques de oportunidad este turno.'],
+      ['Esquivar', 'Hasta tu próximo turno te atacan con desventaja si ves al atacante, y tienes ventaja en salvaciones de Destreza.'], ['Ayudar', 'Das ventaja a un aliado en una prueba, o en su ataque contra un enemigo a 5 pies de ti.'],
+      ['Esconderse', 'Destreza (Sigilo) CD 15, tras cobertura de tres cuartos o total, o muy a oscuras, y sin que te vea un enemigo.'], ['Magia', 'Lanzas un conjuro o usas un objeto mágico. Solo un espacio de conjuro por turno.'], ['Preparar', 'Eliges qué harás y qué lo dispara; lo haces con tu reacción.'],
+      ['Buscar', 'Prueba de Sabiduría para notar algo.'], ['Estudiar', 'Prueba de Inteligencia para recordar o deducir algo.'], ['Influir', 'Intentas convencer, engañar o intimidar.'], ['Utilizar', 'Usas un objeto que requiere una acción. El primero sencillo del turno es gratis.']
+    ],
+    CAR: { fue: ['Fuerza', 'Empujar, romper, trepar'], des: ['Destreza', 'Esquivar, colarte, apuntar'], con: ['Constitución', 'Aguantar daño y veneno'], int: ['Inteligencia', 'Recordar y deducir'], sab: ['Sabiduría', 'Notar y leer a la gente'], car: ['Carisma', 'Convencer, mentir, imponerte'] },
+    HAB: [
+      ['acr', 'Acrobacias', 'des', 'Mantener el equilibrio o hacer piruetas'], ['arc', 'Arcanos', 'int', 'Saber de magia y otros planos'], ['atl', 'Atletismo', 'fue', 'Saltar lejos, nadar o romper algo'], ['eng', 'Engaño', 'car', 'Mentir o llevar bien un disfraz'],
+      ['his', 'Historia', 'int', 'Recordar sucesos, pueblos y culturas'], ['itp', 'Interpretación', 'car', 'Actuar, contar, cantar o bailar'], ['itm', 'Intimidación', 'car', 'Imponerte con miedo o respeto'], ['inv', 'Investigación', 'int', 'Deducir cómo funciona algo'],
+      ['jue', 'Juego de manos', 'des', 'Robar un bolsillo o esconder un objeto'], ['med', 'Medicina', 'sab', 'Saber qué enferma o mató a alguien'], ['nat', 'Naturaleza', 'int', 'Saber de plantas, animales y clima'], ['per', 'Percepción', 'sab', 'Notar lo que otros pasan por alto'],
+      ['psp', 'Perspicacia', 'sab', 'Leer el ánimo y las intenciones'], ['prs', 'Persuasión', 'car', 'Convencer con honestidad'], ['rel', 'Religión', 'int', 'Saber de dioses, ritos y símbolos'], ['sig', 'Sigilo', 'des', 'Moverte sin que te noten'],
+      ['sup', 'Supervivencia', 'sab', 'Rastrear, orientarte y encontrar comida'], ['ani', 'Trato con animales', 'sab', 'Calmar o guiar a un animal']
+    ],
+    CUESTA: { acc: 'Acción', adi: 'Acción adicional', rea: 'Reacción', pas: 'Siempre activa' },
+    ROL: [['quiere', 'Lo que quiero', 'Encontrar a quien me traicionó'], ['teme', 'Lo que temo', 'Que descubran quién fui'], ['gesto', 'Un gesto mío', 'Giro una moneda cuando miento'], ['lazo', 'A quién cuido', 'Le debo la vida a otro del grupo']],
+    // Vida fija por nivel, sin contar Constitución
+    VIDA_NIVEL: [['barbar', 7], ['guerrer', 6], ['palad', 6], ['explorador', 6], ['ranger', 6], ['bardo', 5], ['clerig', 5], ['druida', 5], ['monje', 5], ['picar', 5], ['bruj', 5], ['hechicer', 4], ['mago', 4]],
+    // Lo que hay que elegir al llegar a cada nivel
+    ELIGE: {
+      picar: { 3: 'Elige tu subclase.', 6: 'Elige dos habilidades más con pericia.', dote: [4, 8, 10, 12, 16], sub: [9, 13, 17] },
+      bruj: { 3: 'Elige tu subclase.', dote: [4, 8, 12, 16], sub: [6, 10, 14] }
+    },
+    // Brujo, por nivel: invocaciones, trucos, conjuros preparados, espacios y nivel de los espacios
+    PACTO: [[1, 2, 2, 1, 1], [3, 2, 3, 2, 1], [3, 2, 4, 2, 2], [3, 3, 5, 2, 2], [5, 3, 6, 2, 3], [5, 3, 7, 2, 3], [6, 3, 8, 2, 4], [6, 3, 9, 2, 4], [7, 3, 10, 2, 5], [7, 4, 10, 2, 5], [7, 4, 11, 3, 5], [8, 4, 11, 3, 5], [8, 4, 12, 3, 5], [8, 4, 12, 3, 5], [9, 4, 13, 3, 5], [9, 4, 13, 3, 5], [9, 4, 14, 4, 5], [10, 4, 14, 4, 5], [10, 4, 15, 4, 5], [10, 4, 15, 4, 5]],
+    // [texto que identifica la clase, nombre, rasgos: nivel, nombre, costo, explicación]
+    CLASE: [
+      ['picar', 'Pícaro', [
+        [1, 'Ataque furtivo', 'pas', 'Una vez por turno haces daño extra al acertar con un arma sutil o a distancia. Necesitas ventaja, o un aliado a 5 pies del objetivo y no tener desventaja.', n => `Tiras ${Math.ceil(n / 2)}d6 extra.`],
+        [1, 'Pericia', 'pas', 'Tu competencia cuenta doble en las habilidades que elegiste.'],
+        [2, 'Acción astuta', 'adi', 'Corres, te destrabas o te escondes sin gastar tu acción.'],
+        [3, 'Puntería firme', 'adi', 'Ventaja en tu próximo ataque del turno. Solo si no te has movido, y después tu velocidad es 0.'],
+        [5, 'Golpe astuto', 'pas', 'Cambias dados de tu ataque furtivo por un efecto: envenenar, derribar o retirarte.'],
+        [5, 'Esquiva asombrosa', 'rea', 'Reduces a la mitad el daño de un golpe de un atacante que ves.'],
+        [7, 'Evasión', 'pas', 'Si una salvación de Destreza te haría recibir la mitad del daño, no recibes nada al lograrla y solo la mitad al fallarla. No funciona si estás incapacitado.'],
+        [7, 'Talento fiable', 'pas', 'En pruebas con una habilidad en la que eres competente, un 9 o menos en el d20 cuenta como 10.'],
+        [11, 'Golpe astuto mejorado', 'pas', 'Puedes usar dos efectos de Golpe astuto a la vez, pagando los dados de cada uno.'],
+        [14, 'Golpes arteros', 'pas', 'Golpe astuto suma efectos nuevos: aturdir a medias (2d6), cegar (3d6) o dejar inconsciente (6d6).'],
+        [15, 'Mente escurridiza', 'pas', 'Eres competente en salvaciones de Sabiduría y Carisma.'],
+        [18, 'Elusivo', 'pas', 'Nadie tiene ventaja al atacarte, salvo que estés incapacitado.'],
+        [20, 'Golpe de suerte', 'pas', 'Si fallas una tirada de d20, puedes convertirla en 20. Vuelve con un descanso corto o largo.']]],
+      ['bruj', 'Brujo', [
+        [1, 'Magia de pacto', 'pas', 'Tus espacios de conjuro vuelven con un descanso corto o largo.', n => n < 2 ? 'Tienes 1 espacio.' : n < 11 ? 'Tienes 2 espacios.' : n < 17 ? 'Tienes 3 espacios.' : 'Tienes 4 espacios.'],
+        [1, 'Invocaciones sobrenaturales', 'pas', 'Saberes prohibidos que cambian lo que puedes hacer. Apunta los tuyos en Mis habilidades.'],
+        [2, 'Astucia mágica', 'pas', 'Con un rito de 1 minuto recuperas hasta la mitad de tus espacios. Una vez por descanso largo.', n => n > 19 ? 'Ahora los recuperas todos.' : ''],
+        [9, 'Contactar con tu patrón', 'pas', 'Hablas directo con él mediante Contactar con otro plano, sin gastar espacio y sin fallar la salvación. Una vez por descanso largo.'],
+        [11, 'Arcano místico', 'pas', 'Lanzas un conjuro de nivel alto sin gastar espacio, una vez por descanso largo.', n => `Tienes uno de nivel 6${n > 12 ? ', uno de 7' : ''}${n > 14 ? ', uno de 8' : ''}${n > 16 ? ', uno de 9' : ''}.`]]]
+    ]
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = D; else raiz.D = D;
+})(typeof self !== 'undefined' ? self : this);
+</script><script>
+// Reglas y generadores. Sin DOM, para poder probarlos con Node.
+(function (raiz) {
+  'use strict';
+
+  const OBJ = {
+    columna: { n: 'Columna', cob: 3 }, estalagmita: { n: 'Estalagmita', cob: 3 }, arbol: { n: 'Árbol', cob: 3 },
+    estanteria: { n: 'Estantería', cob: 3 }, trono: { n: 'Trono', cob: 3 },
+    roca: { n: 'Roca', cob: 2 }, mesa: { n: 'Mesa', cob: 2 }, cama: { n: 'Cama', cob: 2 }, cofre: { n: 'Cofre', cob: 2 },
+    altar: { n: 'Altar', cob: 2 }, barril: { n: 'Barriles', cob: 2 }, escombro: { n: 'Escombros', cob: 2 },
+    fuego: { n: 'Fuego', cob: 0 }, pozo: { n: 'Pozo', cob: 2 }
+  };
+  // 0 nada, 2 media, 3 tres cuartos, 4 total
+  const COBERTURA = { 0: 'sin cobertura', 2: 'cobertura media (+2 a CA y salvaciones de Destreza)', 3: 'cobertura de tres cuartos (+5 a CA y salvaciones de Destreza)', 4: 'cobertura total: no se le puede apuntar' };
+  const TIPOS = {
+    cueva: { n: 'Cueva', el: 'la cueva' }, calabozo: { n: 'Calabozo', el: 'el calabozo' }, salon: { n: 'Salón', el: 'el salón' },
+    dormitorio: { n: 'Dormitorio', el: 'el dormitorio' }, patio: { n: 'Patio', el: 'el patio' }, bosque: { n: 'Bosque', el: 'el bosque' }
+  };
+  const TAM = { chico: [10, 10], medio: [10, 14], grande: [12, 18] };
+
+  function azar(semilla) {
+    let a = semilla >>> 0;
+    const f = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    f.n = (min, max) => min + Math.floor(f() * (max - min + 1));
+    f.de = l => l[Math.floor(f() * l.length)];
+    f.mezcla = l => { const c = l.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+    return f;
+  }
+  const plano = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  // ---- Leer la frase del DM
+  const PAL_TIPO = [
+    ['cueva', /\b(cuevas?|cavernas?|grutas?|minas?|tunel(es)?|guaridas?)\b/], ['calabozo', /\b(calabozos?|mazmorras?|celdas?|criptas?|catacumbas?|prision|alcantarillas?|sotanos?|laberintos?)\b/],
+    ['dormitorio', /\b(dormitorios?|habitacion(es)?|cuartos?|alcobas?|aposentos?|posadas?)\b/], ['salon', /\b(salon(es)?|salas?|comedor(es)?|bibliotecas?|templos?|capillas?|tabernas?|cocinas?|trono)\b/],
+    ['patio', /\b(patios?|plazas?|murallas?|mercados?|aldeas?|pueblos?|calles?|jardin(es)?|castillos?)\b/], ['bosque', /\b(bosques?|selvas?|claros?|caminos?|pantanos?|campamentos?|praderas?)\b/]
+  ];
+  const PAL_COSA = [
+    ['agua', /\b(agua|inundad[oa]s?|rios?|lagos?|lagunas?|charcos?|estanques?|arroyos?|pantanos?|subterraneo rio)\b/], ['altar', /\b(altar(es)?|templos?|capillas?|ritual(es)?|sacrificios?)\b/],
+    ['columna', /\b(columnas?|pilares?)\b/], ['fuego', /\b(fuegos?|fogatas?|hogueras?|antorchas?|chimeneas?|campamentos?|braseros?)\b/],
+    ['trono', /\btronos?\b/], ['cofre', /\b(cofres?|tesoros?|botin)\b/], ['barril', /\b(barril(es)?|cajas?|bodegas?|tabernas?|mercados?|provisiones)\b/],
+    ['mesa', /\b(mesas?|comedor(es)?|tabernas?|banquetes?|cocinas?)\b/], ['estanteria', /\b(estanter?ias?|bibliotecas?|libros?)\b/], ['cama', /\b(camas?|literas?|catres?)\b/],
+    ['escombro', /\b(escombros?|ruinas?|derrumb\w*|destruid[oa]s?|abandonad[oa]s?)\b/], ['roca', /\b(rocas?|piedras?|rocos[oa]s?)\b/], ['arbol', /\b(arbol(es)?|jardin(es)?)\b/],
+    ['estalagmita', /\b(estalagmitas?|estalactitas?)\b/], ['pozo', /\bpozos?\b/]
+  ];
+  function leerFrase(frase) {
+    const t = plano(frase), r = { tipo: null, cosas: [], sin: [], tam: null, cob: null };
+    // "sin agua" y "sin columnas" niegan lo que sigue
+    const si = t.replace(/\bsin\s+(ningun\w*\s+)?\w+/g, ' ');
+    const no = (t.match(/\bsin\s+(ningun\w*\s+)?\w+/g) || []).join(' ');
+    for (const [k, re] of PAL_COSA) if (re.test(no)) r.sin.push(k);
+    let mejor = 1e9;
+    for (const [k, re] of PAL_TIPO) { const m = re.exec(si); if (m && m.index < mejor) { mejor = m.index; r.tipo = k; } }
+    for (const [k, re] of PAL_COSA) if (re.test(si) && !r.sin.includes(k)) r.cosas.push(k);
+    if (/\b(grandes?|enormes?|inmens[oa]s?|ampli[oa]s?|gigantes?c?[oa]?)\b/.test(si)) r.tam = 'grande';
+    else if (/\b(pequen[oa]s?|chic[oa]s?|estrech[oa]s?|diminut[oa]s?)\b/.test(si)) r.tam = 'chico';
+    if (/\b(despejad[oa]s?|vaci[oa]s?|abiert[oa]s?)\b/.test(si)) r.cob = 'poca';
+    return r;
+  }
+
+  // ---- Terreno
+  const V4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const clave = (x, y) => x + ',' + y;
+  const celda = (m, x, y) => (x < 0 || y < 0 || x >= m.w || y >= m.h) ? '#' : m.c[y][x];
+  const cerrada = (m, x, y) => { const o = m.o[clave(x, y)]; return celda(m, x, y) === '#' || !!(o && OBJ[o].cob); };
+
+  function alcanzables(m, x, y) {
+    const d = new Map([[clave(x, y), 0]]), cola = [[x, y]];
+    for (let i = 0; i < cola.length; i++) {
+      const [a, b] = cola[i], v = d.get(clave(a, b));
+      for (const [dx, dy] of V4) { const k = clave(a + dx, b + dy); if (!d.has(k) && !cerrada(m, a + dx, b + dy)) { d.set(k, v + 1); cola.push([a + dx, b + dy]); } }
+    }
+    return d;
+  }
+  function libres(m) { const l = []; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (!cerrada(m, x, y)) l.push([x, y]); return l; }
+  function conectado(m) { const l = libres(m); return l.length > 0 && alcanzables(m, l[0][0], l[0][1]).size === l.length; }
+  function poner(m, x, y, o) {
+    const k = clave(x, y);
+    if (celda(m, x, y) === '#' || m.o[k]) return false;
+    m.o[k] = o;
+    if (OBJ[o].cob && !conectado(m)) { delete m.o[k]; return false; }
+    return true;
+  }
+  function regar(m, r, o, n, cond) {
+    let puestos = 0;
+    for (const [x, y] of r.mezcla(libres(m))) { if (puestos >= n) break; if ((!cond || cond(x, y)) && poner(m, x, y, o)) puestos++; }
+    return puestos;
+  }
+  const junto = (m, x, y) => V4.some(([a, b]) => celda(m, x + a, y + b) === '#');
+  const caja = (m, x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.c[y][x] = v; };
+
+  const FORMA = {
+    cueva(m, r) {
+      for (let intento = 0; intento < 40; intento++) {
+        for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) m.c[y][x] = (x === 0 || y === 0 || x === m.w - 1 || y === m.h - 1 || r() < 0.37) ? '#' : '.';
+        for (let p = 0; p < 3; p++) {
+          const n = m.c.map(f => f.slice());
+          for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) { let s = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (celda(m, x + a, y + b) === '#') s++; n[y][x] = s >= 5 ? '#' : '.'; }
+          m.c = n;
+        }
+        const l = libres(m); let mayor = new Map();
+        const vistos = new Set();
+        for (const [x, y] of l) if (!vistos.has(clave(x, y))) { const z = alcanzables(m, x, y); z.forEach((_, k) => vistos.add(k)); if (z.size > mayor.size) mayor = z; }
+        for (const [x, y] of l) if (!mayor.has(clave(x, y))) m.c[y][x] = '#';
+        if (mayor.size >= m.w * m.h * 0.5) return;
+      }
+      caja(m, 1, 1, m.w - 2, m.h - 2, '.');
+    },
+    calabozo(m, r) {
+      // Rejilla de cuartos unidos por pasillos: siempre queda conectado
+      const filas = m.h >= 18 ? 4 : m.h >= 14 ? 3 : 2, ah = Math.floor((m.h - 1) / filas), aw = Math.floor((m.w - 1) / 2), c = [];
+      for (let f = 0; f < filas; f++) for (let k = 0; k < 2; k++) {
+        const x0 = 1 + k * aw, y0 = 1 + f * ah, w = r.n(3, aw - 1), h = r.n(Math.min(2, ah - 1), ah - 1), x = x0 + r.n(0, aw - 1 - w), y = y0 + r.n(0, ah - 1 - h);
+        caja(m, x, y, x + w - 1, y + h - 1, '.'); c.push([x + (w >> 1), y + (h >> 1)]);
+      }
+      const une = (a, b) => { let [x, y] = a; while (x !== b[0]) { m.c[y][x] = '.'; x += Math.sign(b[0] - x); } while (y !== b[1]) { m.c[y][x] = '.'; y += Math.sign(b[1] - y); } m.c[y][x] = '.'; };
+      for (let f = 0; f < filas; f++) { une(c[f * 2], c[f * 2 + 1]); if (f) { const k = r.n(0, 1); une(c[f * 2 - 2 + k], c[f * 2 + k]); if (r() < 0.5) une(c[f * 2 - 2 + 1 - k], c[f * 2 + 1 - k]); } }
+    },
+    salon(m, r) {
+      caja(m, 1, 1, m.w - 2, m.h - 2, '.');
+      const a = m.w / 2 - 1; for (let y = 2; y < m.h; y++) { m.c[y][a] = ','; m.c[y][a + 1] = ','; }
+      const paso = r.n(2, 3);
+      for (let y = 3; y < m.h - 2; y += paso) { poner(m, 2, y, 'columna'); poner(m, m.w - 3, y, 'columna'); }
+    },
+    dormitorio(m, r) {
+      caja(m, 1, 1, m.w - 2, m.h - 2, '.');
+      const y = (m.h >> 1) + r.n(-1, 1), hueco = r.n(2, m.w - 4);
+      for (let x = 1; x < m.w - 1; x++) if (x !== hueco && x !== hueco + 1) m.c[y][x] = '#';
+      const p = m.w / 2 - 1; m.c[m.h - 1][p] = '.'; m.c[m.h - 1][p + 1] = '.';
+      const camas = m.h >= 14 ? 3 : 2; regar(m, r, 'cama', camas, (a, b) => junto(m, a, b) && b < m.h - 2);
+      regar(m, r, 'cofre', 1, (a, b) => junto(m, a, b)); regar(m, r, 'estanteria', 2, (a, b) => junto(m, a, b)); regar(m, r, 'mesa', 1);
+    },
+    patio(m, r) {
+      caja(m, 1, 1, m.w - 2, m.h - 2, '.');
+      const p = m.w / 2 - 1; m.c[m.h - 1][p] = '.'; m.c[m.h - 1][p + 1] = '.'; m.c[0][p] = '.'; m.c[0][p + 1] = '.';
+      for (const [x, y] of [[1, 1], [m.w - 2, 1], [1, m.h - 2], [m.w - 2, m.h - 2]]) if (r() < 0.7) m.c[y][x] = '#';
+      poner(m, r.n(3, m.w - 4), r.n(4, m.h - 5), 'pozo'); regar(m, r, 'barril', 3, (x, y) => junto(m, x, y));
+    },
+    bosque(m, r) {
+      caja(m, 0, 0, m.w - 1, m.h - 1, '.');
+      let x = r.n(3, m.w - 5); for (let y = m.h - 1; y >= 0; y--) { m.c[y][x] = ','; m.c[y][x + 1] = ','; if (r() < 0.55) { x = Math.max(1, Math.min(m.w - 3, x + r.de([-1, 1]))); m.c[y][x] = ','; m.c[y][x + 1] = ','; } }
+      regar(m, r, 'arbol', Math.round(m.w * m.h * 0.12), (a, b) => m.c[b][a] === '.');
+    }
+  };
+  // Quita la roca sobrante para que las casillas se vean lo más grandes posible
+  function recorta(m) {
+    const l = []; m.c.forEach((f, y) => f.forEach((c, x) => { if (c !== '#') l.push([x, y]); }));
+    const xs = l.map(p => p[0]), ys = l.map(p => p[1]), x0 = Math.max(0, Math.min(...xs) - 1), x1 = Math.min(m.w - 1, Math.max(...xs) + 1), y0 = Math.max(0, Math.min(...ys) - 1), y1 = Math.min(m.h - 1, Math.max(...ys) + 1), o = {};
+    for (const k in m.o) { const [x, y] = k.split(',').map(Number); o[clave(x - x0, y - y0)] = m.o[k]; }
+    m.c = m.c.slice(y0, y1 + 1).map(f => f.slice(x0, x1 + 1)); m.o = o; m.w = x1 - x0 + 1; m.h = y1 - y0 + 1;
+  }
+  const RELLENO = { cueva: ['roca', 'estalagmita', 'roca'], calabozo: ['escombro', 'barril', 'columna'], salon: ['mesa', 'mesa', 'barril'], dormitorio: ['mesa', 'barril'], patio: ['barril', 'escombro', 'roca'], bosque: ['roca', 'arbol', 'roca'] };
+
+  function generar({ tipo = 'cueva', cosas = [], sin = [], tam = 'medio', cob = 'media', semilla }) {
+    const r = azar(semilla), [w, h] = TAM[tam], m = { tipo, w, h, semilla, cosas: cosas.slice(), sin: sin.slice(), c: Array.from({ length: h }, () => Array(w).fill('#')), o: {} };
+    FORMA[tipo](m, r); recorta(m);
+    for (const k in m.o) if (sin.includes(m.o[k])) delete m.o[k];
+    const relleno = RELLENO[tipo].concat('escombro').filter(k => !sin.includes(k));
+    const W = m.w, H = m.h;
+    if (cosas.includes('agua')) {
+      const l = libres(m).filter(([x, y]) => m.c[y][x] === '.' && !m.o[clave(x, y)]), meta = Math.max(5, Math.round(l.length * 0.2)); let [x, y] = r.de(l), n = 0;
+      for (let i = 0; i < 900 && n < meta; i++) { if (m.c[y][x] === '.' && !m.o[clave(x, y)]) { m.c[y][x] = '~'; n++; } const [a, b] = r.de(V4); if (celda(m, x + a, y + b) !== '#') { x += a; y += b; } }
+    }
+    // Lo que el DM nombró va primero y casi siempre cabe; la cobertura rellena después
+    const arriba = (x, y) => y < H / 2 && m.c[y][x] !== '~';
+    for (const k of cosas) {
+      if (k === 'agua') continue;
+      if (Object.values(m.o).includes(k) && !['barril', 'mesa', 'arbol'].includes(k)) continue;
+      if (k === 'altar' || k === 'trono') { const cx = (W - 1) / 2; const l = libres(m).filter(([x, y]) => arriba(x, y)).sort((a, b) => (Math.abs(a[0] - cx) + a[1] * 0.8) - (Math.abs(b[0] - cx) + b[1] * 0.8)); l.some(([x, y]) => poner(m, x, y, k)) || regar(m, r, k, 1); }
+      else regar(m, r, k, { columna: 4, estalagmita: 4, roca: 3, escombro: 4, barril: 3, mesa: 3, arbol: 4, estanteria: 4, cama: 2, fuego: 1, cofre: 1, pozo: 1 }[k], ['estanteria', 'cofre', 'cama'].includes(k) ? (x, y) => junto(m, x, y) : (x, y) => m.c[y][x] !== '~') || regar(m, r, k, 1);
+    }
+    const suelo = m.c.flat().filter(c => c !== '#').length, meta = Math.round(suelo * { poca: 0.05, media: 0.1, mucha: 0.17 }[cob]);
+    const hay = Object.entries(m.o).filter(([, o]) => OBJ[o].cob && !(tipo === 'bosque' && o === 'arbol')).length;
+    for (let i = hay; i < meta && relleno.length; i++) regar(m, r, r.de(relleno), 1, (x, y) => m.c[y][x] === '.');
+    m.c = m.c.map(f => f.join(''));
+    return m;
+  }
+
+  // ---- Colocar fichas
+  function entrada(m) { return libres(m).sort((a, b) => b[1] - a[1] || Math.abs(a[0] - m.w / 2) - Math.abs(b[0] - m.w / 2))[0]; }
+  function huecos(m, ocupadas, lejos) {
+    const e = entrada(m), d = [...alcanzables(m, e[0], e[1])].filter(([k]) => !ocupadas.has(k)).sort((a, b) => lejos ? b[1] - a[1] : a[1] - b[1]);
+    return d.map(([k]) => k.split(',').map(Number));
+  }
+
+  // ---- Distancia y cobertura
+  const distancia = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const textoDistancia = n => `${n} ${n === 1 ? 'casilla' : 'casillas'}, ${(n * 1.5).toLocaleString('es-MX')} m (${n * 5} pies)`;
+  function recorre(x0, y0, x1, y1, f) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 12) || 1; for (let i = 0; i <= n; i++) if (f(Math.floor(x0 + (x1 - x0) * i / n), Math.floor(y0 + (y1 - y0) * i / n))) return true; return false; }
+  function cobertura(m, a, b, fichas = []) {
+    if (distancia(a, b) <= 1) return 0;
+    const e = [0.08, 0.92], esq = []; e.forEach(i => e.forEach(j => esq.push([i, j])));
+    let tapadas = 4;
+    for (const [i, j] of esq) { let n = 0; for (const [k, l] of esq) if (recorre(a.x + i, a.y + j, b.x + k, b.y + l, (x, y) => celda(m, x, y) === '#')) n++; tapadas = Math.min(tapadas, n); }
+    let c = tapadas === 4 ? 4 : tapadas === 3 ? 3 : tapadas ? 2 : 0;
+    recorre(a.x + 0.5, a.y + 0.5, b.x + 0.5, b.y + 0.5, (x, y) => {
+      if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) return false;
+      const o = m.o[clave(x, y)]; if (o) c = Math.max(c, OBJ[o].cob);
+      if (fichas.some(f => f.x === x && f.y === y)) c = Math.max(c, 2);
+      return false;
+    });
+    return c;
+  }
+
+  // ---- Reglas del turno (SRD 5.2.1). Las distancias van en pies; 1 casilla son 5.
+  const DIFICIL = ['mesa', 'cama', 'escombro'], LLENA = ['columna', 'arbol', 'estalagmita', 'estanteria', 'trono'];
+  const VEL0 = ['Agarrado', 'Apresado', 'Paralizado', 'Petrificado', 'Inconsciente'], SIN_ACCION = ['Incapacitado', 'Aturdido', 'Paralizado', 'Petrificado', 'Inconsciente'];
+  const tiene = (p, l) => (p.est || []).some(e => l.includes(e));
+  const bloquea = (m, x, y) => { const o = m.o[clave(x, y)]; return celda(m, x, y) === '#' || !!(o && OBJ[o].cob && !DIFICIL.includes(o)); };
+  const esquina = (m, x, y) => celda(m, x, y) === '#' || LLENA.includes(m.o[clave(x, y)]);
+  const costoso = (m, x, y) => celda(m, x, y) === '~' || DIFICIL.includes(m.o[clave(x, y)]);
+  const velocidad = p => tiene(p, VEL0) || (p.max && p.pv <= 0) ? 0 : Math.max(0, (p.vel || 30) - 5 * (p.cans || 0));
+  const inactivo = p => tiene(p, SIN_ACCION) || !!(p.max && p.pv <= 0);
+  const nuevoTurno = p => { p.t = { acc: true, adi: true, rea: true, mov: 0, extra: 0, des: false }; return p; };
+  const restante = p => { const v = velocidad(p); return v ? Math.max(0, v + ((p.t || {}).extra || 0) - ((p.t || {}).mov || 0)) : 0; };
+  const aliados = (a, b) => (a.bando === 'en') === (b.bando === 'en');
+  // Casillas a las que llega y cuánto cuesta cada una
+  function pasos(m, f, fichas, quien, tope = Infinity) {
+    const p = quien(f), rep = tiene(p, ['Derribado']) ? 1 : 0, en = new Map(fichas.filter(q => q !== f && q.id !== f.id).map(q => [clave(q.x, q.y), q])), d = new Map([[clave(f.x, f.y), { c: 0, de: null, x: f.x, y: f.y }]]), cola = [d.get(clave(f.x, f.y))], hecho = new Set();
+    while (cola.length) {
+      cola.sort((a, b) => a.c - b.c); const a = cola.shift(), ka = clave(a.x, a.y); if (hecho.has(ka)) continue; hecho.add(ka);
+      for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) {
+        if (!dx && !dy) continue; const x = a.x + dx, y = a.y + dy, k = clave(x, y); if (bloquea(m, x, y) || hecho.has(k)) continue;
+        if (dx && dy && (esquina(m, a.x + dx, a.y) || esquina(m, a.x, a.y + dy))) continue;
+        const o = en.get(k), amigo = o && aliados(f, o); if (o && !amigo && !inactivo(quien(o))) continue;
+        const c = a.c + 5 * (1 + (costoso(m, x, y) || (o && !amigo) ? 1 : 0) + rep); if (c > tope) continue;
+        if (!d.has(k) || d.get(k).c > c) { const n = { c, de: ka, x, y }; d.set(k, n); cola.push(n); }
+      }
+    }
+    d.delete(clave(f.x, f.y)); for (const k of en.keys()) if (d.has(k)) d.get(k).ocupada = true;
+    return d;
+  }
+  function ruta(d, x, y, f) { const l = []; let n = d.get(clave(x, y)); while (n) { l.unshift([n.x, n.y]); n = d.get(n.de); } return [[f.x, f.y]].concat(l); }
+  // Quién puede hacer un ataque de oportunidad cuando f recorre la ruta
+  function oportunidad(f, r, fichas, quien) {
+    if ((quien(f).t || {}).des) return [];
+    return fichas.filter(q => q.id !== f.id && !aliados(f, q) && !inactivo(quien(q)) && (quien(q).t || { rea: true }).rea && r.some(([x, y], i) => i + 1 < r.length && distancia(q, { x, y }) <= 1 && distancia(q, { x: r[i + 1][0], y: r[i + 1][1] }) > 1));
+  }
+  function cambiaVida(p, n, bando) {
+    const antes = p.pv; p.pv = Math.max(0, Math.min(p.max, p.pv + n)); if (bando !== 'pj') return p;
+    p.est = p.est || []; if (!p.muerte) p.muerte = { e: 0, f: 0 };
+    if (antes > 0 && p.pv === 0) { p.muerte = { e: 0, f: -(antes + n) >= p.max ? 3 : 0 }; for (const e of ['Inconsciente', 'Derribado']) if (!p.est.includes(e)) p.est.push(e); }
+    else if (antes === 0 && n < 0) { p.muerte.e = 0; p.muerte.f = -n >= p.max ? 3 : Math.min(3, p.muerte.f + 1); }
+    else if (antes === 0 && p.pv > 0) { p.muerte = { e: 0, f: 0 }; p.est = p.est.filter(e => e !== 'Inconsciente'); }
+    return p;
+  }
+  const salud = p => p.pv <= 0 ? (p.muerte ? (p.muerte.f >= 3 ? 'muerto' : p.muerte.e >= 3 ? 'inconsciente, estable' : 'a las puertas de la muerte') : 'fuera de combate') : p.pv <= p.max / 2 ? 'malherido' : p.pv < p.max ? 'herido' : 'ileso';
+  // Lo que ve un jugador: nada oculto, sin vida exacta de enemigos ni secretos de PNJ
+  function vistaJugador(S) {
+    const cop = o => JSON.parse(JSON.stringify(o)), quien = f => f.ref ? S.grupo.find(p => p.id === f.ref) || S.pnj.find(p => p.id === f.ref) : f, m = S.mapa;
+    const enCombate = !!(S.combate && !S.combate.prep), cara = S.cara && S.pnj.find(p => p.id === S.cara);
+    const fichas = !m || !(enCombate || S.mostrar) ? [] : m.fichas.filter(f => !f.oculta && quien(f)).map(f => { const p = quien(f), b = { id: f.id, x: f.x, y: f.y, bando: f.bando }; return f.bando === 'pj' ? { ...b, ref: f.ref } : { ...b, nombre: p.nombre, num: f.num, av: p.av, est: (p.est || []).filter(e => e !== 'Escondido'), salud: p.max ? salud(p) : '', fuera: !!(p.max && p.pv <= 0), inactivo: inactivo(p) }; });
+    const visto = new Set(fichas.map(f => f.id)), c = enCombate ? S.combate : null, turno = c && c.orden[c.i];
+    return cop({ cara: cara ? { id: cara.id, nombre: cara.nombre, av: cara.av } : null, mapa: !(enCombate || S.mostrar) ? null : { tipo: m.tipo, w: m.w, h: m.h, semilla: m.semilla, c: m.c, o: m.o, fichas }, grupo: S.grupo, combate: c && { ronda: c.ronda, orden: c.orden.filter(o => visto.has(o.id)).map(o => ({ id: o.id })), turno: visto.has(turno && turno.id) ? turno.id : null } });
+  }
+
+  const modCar = v => Math.floor(((v || 10) - 10) / 2), competencia = n => 2 + Math.floor(((n || 1) - 1) / 4), signo = n => (n < 0 ? '−' : '+') + Math.abs(n);
+  const bonoHab = (p, h) => modCar((p.car || {})[h[2]]) + ((p.exp || []).includes(h[0]) ? 2 : (p.hab || []).includes(h[0]) ? 1 : 0) * competencia(p.nivel);
+  // Lo que un jugador puede cambiar de su propia hoja. La vida, el nivel, los estados y los turnos son del DM.
+  function limpiaFicha(D, o, p) {
+    if (!o || typeof o !== 'object') return p;
+    const txt = (v, n) => String(typeof v === 'string' || typeof v === 'number' ? v : '').slice(0, n), num = (v, a, b, x) => Number.isFinite(Number(v)) ? Math.max(a, Math.min(b, Math.round(Number(v)))) : x, r = {};
+    r.nombre = txt(o.nombre, 40).trim() || p.nombre; r.clase = txt(o.clase, 40); r.ca = num(o.ca, 1, 40, p.ca);
+    r.car = {}; for (const k of Object.keys(D.CAR)) r.car[k] = num((o.car || {})[k], 1, 30, 10);
+    const ids = D.HAB.map(h => h[0]); r.hab = ids.filter(k => Array.isArray(o.hab) && o.hab.includes(k)); r.exp = r.hab.filter(k => Array.isArray(o.exp) && o.exp.includes(k));
+    r.rol = {}; for (const [k] of D.ROL) r.rol[k] = txt((o.rol || {})[k], 120);
+    r.mias = (Array.isArray(o.mias) ? o.mias : []).slice(0, 30).filter(x => x && typeof x === 'object').map(x => ({ n: txt(x.n, 40), t: txt(x.t, 240), c: Object.keys(D.CUESTA).includes(x.c) ? x.c : 'acc' }));
+    const a = o.av || {}, z = Object.keys(D.RAZA).includes(a.raza) ? a.raza : p.av.raza, L = { piel: D.RAZA[z].piel, pelo: D.PELO, color: D.TINTE, tocado: D.TOCADO, ropa: D.ROPA, arma: D.ARMA, barba: [0, 1] };
+    r.av = { raza: z }; for (const k in L) r.av[k] = num(a[k], 0, L[k].length - 1, 0);
+    return Object.assign(p, r);
+  }
+
+  // ---- Subir de nivel. Lo decide el DM.
+  const clasePlana = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace('warlock', 'brujo').replace('rogue', 'picaro');
+  const claseDe = (D, p) => D.CLASE.find(x => clasePlana(p && p.clase).includes(x[0]));
+  function vidaNivel(D, p) { const c = D.VIDA_NIVEL.find(x => clasePlana(p.clase).includes(x[0])); return { vida: Math.max(1, (c ? c[1] : 5) + modCar((p.car || {}).con)), clase: !!c, con: !!(p.car && p.car.con) }; }
+  function subeNivel(p, vida) {
+    const de = p.nivel || 1; if (de >= 20) return p; vida = Math.max(1, Math.min(99, Math.round(Number(vida)) || 1));
+    p.nivel = de + 1; p.max += vida; if (p.pv > 0) p.pv += vida; p.subio = { de, a: de + 1, vida }; return p;
+  }
+  // Qué cambia entre dos niveles: lo que gana y lo que tiene que elegir
+  function novedades(D, p, de, a) {
+    const c = claseDe(D, p), gana = [], elige = [], v = (n, s, l) => `${n} ${n === 1 ? s : l}`;
+    if (competencia(a) > competencia(de)) gana.push({ n: 'Bono de competencia', t: `Sube a +${competencia(a)}. La app ya lo suma en tus habilidades.` });
+    if (!c) { elige.push('Mira en tu manual qué gana tu clase y apúntalo en Mis habilidades.'); return { gana, elige }; }
+    for (const r of c[2]) if (r[0] > de && r[0] <= a) gana.push({ n: r[1], t: r[3] + (r[4] ? ' ' + r[4](a) : '') });
+      else if (r[0] <= de && r[4] && r[4](a) !== r[4](de)) gana.push({ n: r[1], t: r[4](a) });
+    if (c[0] === 'bruj') {
+      const x = D.PACTO[de - 1], y = D.PACTO[a - 1];
+      if (y[4] > x[4]) gana.push({ n: 'Espacios más fuertes', t: `Tus espacios de conjuro ahora son de nivel ${y[4]}.` });
+      if (y[0] > x[0]) elige.push(`Elige ${v(y[0] - x[0], 'invocación nueva', 'invocaciones nuevas')}.`); if (y[1] > x[1]) elige.push(`Elige ${v(y[1] - x[1], 'truco nuevo', 'trucos nuevos')}.`); if (y[2] > x[2]) elige.push(`Elige ${v(y[2] - x[2], 'conjuro nuevo', 'conjuros nuevos')}.`);
+    }
+    const E = D.ELIGE[c[0]];
+    for (let n = de + 1; n <= a; n++) {
+      if (E[n]) elige.push(E[n]); if (E.dote.includes(n)) elige.push('Mejora tus características o elige una dote. Si sube tu Constitución, dile al DM: también cambia tu vida.');
+      if (E.sub.includes(n)) elige.push('Tu subclase te da algo nuevo. Míralo en tu manual y apúntalo en Mis habilidades.'); if (n === 19) elige.push('Elige un don épico.');
+    }
+    return { gana, elige };
+  }
+
+  const contrae = s => s.replace(/\bde el\b/g, 'del').replace(/\ba el\b/g, 'al');
+
+  // ---- Textos: descripción, PNJ, improvisación (los datos llegan de datos.js)
+  function describir(D, m, r) {
+    const d = D.LUGAR[m.tipo], partes = [r.de(d.vista), r.de(r() < 0.5 ? d.sonido : d.olor)];
+    const enMapa = new Set(Object.values(m.o)); if (m.c.some(f => f.includes('~'))) enMapa.add('agua');
+    const pedidas = m.cosas.filter(k => enMapa.has(k) && D.COSA[k]);
+    for (const k of r.mezcla(pedidas).slice(0, 2)) partes.push(r.de(D.COSA[k]));
+    partes.push(r.de(d.detalle));
+    return partes.join(' ');
+  }
+  function avatar(D, r, raza) {
+    const z = raza || r.de(Object.keys(D.RAZA));
+    return { raza: z, piel: r.n(0, D.RAZA[z].piel.length - 1), pelo: r.n(0, D.PELO.length - 1), color: r.n(0, D.TINTE.length - 1), tocado: r() < 0.45 ? r.n(1, D.TOCADO.length - 1) : 0, ropa: r.n(0, D.ROPA.length - 1), arma: r() < 0.5 ? r.n(1, D.ARMA.length - 1) : 0, barba: 0 };
+  }
+  const CAMPOS = ['haciendo', 'quiere', 'oculta', 'voz', 'reaccion', 'frase'];
+  function campo(D, r, p, k, especie) {
+    let l = D.PNJ[k]; if (k === 'reaccion') l = l.concat(especie === 'elfo' ? D.PNJ.reaccionElfo : []);
+    const v = r.de(l.filter(x => x !== p[k])); return v;
+  }
+  function crearPNJ(D, r, { otros = [], especie } = {}) {
+    const g = r() < 0.5 ? 'm' : 'f', raza = r.de(Object.keys(D.RAZA)), usados = new Set(otros.map(o => o.nombre.split(' ')[0]));
+    const dispo = D.NOMBRE[g].filter(n => !usados.has(n)), p = { genero: g, raza, nombre: r.de(dispo.length ? dispo : D.NOMBRE[g]) + ' ' + r.de(D.APODO[g].concat(D.APELLIDO, D.APELLIDO)), oficio: r.de(D.OFICIO)[g === 'm' ? 0 : 1], actitud: r.n(-1, 1), memoria: [] };
+    p.av = avatar(D, r, raza); if (g === 'm' && r() < 0.45) p.av.barba = 1;
+    for (const k of CAMPOS) p[k] = campo(D, r, p, k, especie);
+    p.conoce = otros.length ? r.de(D.VINCULO).replace('{otro}', r.de(otros).nombre) : '';
+    return p;
+  }
+  function recordar(D, p, id) { const e = D.MEMORIA.find(x => x.id === id); p.actitud = Math.max(-2, Math.min(2, p.actitud + e.d)); p.memoria.unshift({ id, t: e.t, luego: e.luego }); return p; }
+
+  function improvisar(D, r, { cat, pnj = [], tipo = 'cueva', usados = [], n = 3 }) {
+    const base = D.IMPRO[cat].map((t, i) => ({ id: cat + i, t })), nuevas = base.filter(x => !usados.includes(x.id));
+    // Primero lo no usado; si se acaba, se repite lo más antiguo
+    const viejas = base.filter(x => usados.includes(x.id)).sort((a, b) => usados.lastIndexOf(a.id) - usados.lastIndexOf(b.id));
+    const conPNJ = r.mezcla(nuevas), elegidas = conPNJ.concat(viejas).slice(0, n), gente = r.mezcla(pnj);
+    return elegidas.map((x, i) => {
+      const quien = gente.length ? gente[i % gente.length].nombre : r.de(['un desconocido', 'una anciana', 'un mensajero herido', 'una niña']);
+      const t = contrae(x.t.replace(/\{pnj\}/g, quien).replace(/\{lugar\}/g, TIPOS[tipo].el));
+      return { id: x.id, t: t[0].toUpperCase() + t.slice(1) };
+    });
+  }
+
+  const L = { OBJ, COBERTURA, DIFICIL, bloquea, velocidad, inactivo, nuevoTurno, restante, pasos, ruta, oportunidad, cambiaVida, salud, vistaJugador, modCar, competencia, signo, bonoHab, limpiaFicha, claseDe, vidaNivel, subeNivel, novedades, TIPOS, TAM, CAMPOS, azar, leerFrase, generar, conectado, libres, cerrada, celda, clave, entrada, huecos, distancia, textoDistancia, cobertura, describir, avatar, campo, crearPNJ, recordar, improvisar };
+  if (typeof module !== 'undefined' && module.exports) module.exports = L; else raiz.L = L;
+})(typeof self !== 'undefined' ? self : this);
+</script><script>
+// Todo lo que se dibuja: retratos por piezas (SVG) y terreno pintado (canvas).
+{
+  let serie = 0;
+  const mezcla = (h, q) => { const n = parseInt(h.slice(1), 16), f = q < 0 ? 0 : 255, t = Math.abs(q), c = d => Math.round(((n >> d) & 255) * (1 - t) + f * t); return `rgb(${c(16)},${c(8)},${c(0)})`; };
+
+  // ---- Retratos. La luz entra por la izquierda; media cara queda en sombra.
+  function retrato(a) {
+    const R = D.RAZA[a.raza] || D.RAZA.humano, i = 'r' + (++serie), piel = R.piel[a.piel % R.piel.length], h = D.TINTE[a.color], r = D.ROPA[a.ropa], N = '#0c0806';
+    const pO = mezcla(piel, -.5), pL = mezcla(piel, .16), hL = mezcla(h, .22), hO = mezcla(h, -.45), rO = mezcla(r, -.55), rL = mezcla(r, .16);
+    const ancho = { enano: 1.16, orco: 1.14, mediano: 1.04, elfo: .93 }[a.raza] || 1, capucha = a.tocado === 1, barba = a.barba || a.raza === 'enano';
+    const metal = `url(#${i}m)`;
+    const arma = ['',
+      `<path d="M80 100V74h5v26z" fill="#3b271a"/><path d="M75 74h15v-3H75z" fill="#a8843f"/><path d="M79.500 71V52l3-8 3 8v19z" fill="${metal}"/>`,
+      `<path d="M84 100 82 26h4l2 74z" fill="#3d2a1c"/><path d="M84 28q-9-6-5-15 1 6 5 7 4-1 5-7 4 9-5 15z" fill="#5a3f28"/><circle cx="84" cy="14" r="4.500" fill="#8fd0c4"/><circle cx="84" cy="14" r="10" fill="#8fd0c4" opacity=".22"/>`,
+      `<path d="M81 100V66h5v34z" fill="#3b271a"/><path d="M72 66h23v-3.500H72z" fill="#a8843f"/><path d="M80 62.500V14l3.500-8L87 14v48.500z" fill="${metal}"/><path d="M83.500 62V12" stroke="#4a5054" stroke-width="1"/>`,
+      `<path d="M74 6q22 40 2 92" fill="none" stroke="#4a3220" stroke-width="4"/><path d="M74 6q22 40 2 92" fill="none" stroke="#8a6238" stroke-width="1.200"/><path d="M74 6l2 92" stroke="#cbbf9f" stroke-width=".6"/>`,
+      `<path d="M83 100V14h4v86z" fill="#3d2a1c"/><path d="M83 18Q66 10 64 34q-1 5 2 9 6-10 17-9z" fill="${metal}"/><path d="M64 34q-1 5 2 9l2-3q-2-3-1-8z" fill="#eee"/>`][a.arma] || '';
+    const T = (x, y, s) => `transform="translate(${x} ${y}) scale(${s} 1) translate(${-x} ${-y})"`;
+    // Pelo de atrás, mechones y frente
+    const detras = capucha ? '' : { 2: `<path d="M35 30Q28 54 30 78q20 8 40 0 2-24-5-48z" fill="${hO}"/><path d="M34 40q-4 20-2 36M66 40q4 20 2 36" stroke="${h}" stroke-width="2" fill="none"/>`, 3: `<path d="M60 32q12 10 10 28t-6 26l-6-2q6-14 5-26t-7-20z" fill="${hO}"/><path d="M66 50l4 5-6 5 5 6-6 5 4 6" stroke="${h}" stroke-width="1.800" fill="none"/>`, 5: `<g fill="${hO}"><circle cx="35" cy="36" r="8"/><circle cx="65" cy="36" r="8"/><circle cx="33" cy="47" r="7"/><circle cx="67" cy="47" r="7"/><circle cx="35" cy="57" r="6"/><circle cx="65" cy="57" r="6"/></g>` }[a.pelo] || '';
+    const cuero = [
+      `<path d="M37 34q0-13 13-13t13 13q-4-6-13-6t-13 6z" fill="${h}" opacity=".28"/>`,
+      `<path d="M36 40q-3-22 14-22t14 22q-2-7-5-10-8 3-16-1-5 4-7 11z" fill="${h}"/><path d="M39 31q4-9 12-10M45 29q3-6 9-7" stroke="${hL}" stroke-width="1" fill="none"/>`,
+      `<path d="M35 52q-5-35 15-35t15 35q-2-14-6-21-5-4-9-6-5 2-9 6-4 7-6 21z" fill="${h}"/><path d="M50 19q-9 3-12 18M48 21q-7 5-9 20M52 20q9 4 11 18" stroke="${hL}" stroke-width=".9" fill="none"/>`,
+      `<path d="M36 38q-2-20 14-20t14 20q-3-8-14-10-11 2-14 10z" fill="${h}"/><path d="M39 32q5-9 13-11M45 28q4-5 11-5" stroke="${hL}" stroke-width=".9" fill="none"/>`,
+      `<path d="M46 28q-3-15 6-20 0 4 3 7 0 7-3 13z" fill="${h}"/><path d="M49 26q-1-9 3-14" stroke="${hL}" stroke-width="1" fill="none"/>`,
+      `<g fill="${h}"><circle cx="40" cy="27" r="6"/><circle cx="48" cy="22" r="6.500"/><circle cx="57" cy="23" r="6"/><circle cx="62" cy="30" r="5"/><circle cx="37" cy="34" r="4"/></g><path d="M38 26q3-3 5 0M46 21q3-3 5 0M56 22q3-2 4 1" stroke="${hL}" stroke-width="1" fill="none"/>`][a.pelo];
+    const orejas = capucha ? '' : a.raza === 'elfo' ? `<path d="M38 41 23 27q2 13 15 21z" fill="${pL}"/><path d="M36 42 27 32q3 7 9 12z" fill="${pO}"/><path d="M62 41 77 27q-2 13-15 21z" fill="${pO}"/>` : `<path d="M38 39q-5-2-4 4t5 6z" fill="${piel}"/><path d="M62 39q5-2 4 4t-5 6z" fill="${pO}"/>`;
+    const barbas = barba ? `<path d="M37.500 45q1 7 5 8 3-2 7.500-2t7.500 2q4-1 5-8 2 14-3 21-4 7-9.500 ${a.raza === 'enano' ? 19 : 9}-5.500-${a.raza === 'enano' ? 12 : 2}-9.500-9-5-7-3-21z" fill="${h}"/><path d="M41 53q1 9 6 16M46 56q0 8 3 15M55 56q1 7-3 14M59 53q0 8-5 15" stroke="${hL}" stroke-width=".8" fill="none"/><path d="M50 56h9l3-10q2 13-3 20-4 6-9 8z" fill="${N}" opacity=".35"/>` : '';
+    const cuernos = a.raza === 'tiefling' ? `<path d="M41 27Q27 22 27 6q-8 20 9 30z" fill="#4a3a35"/><path d="M59 27q14-5 14-21 8 20-9 30z" fill="#2a1f1d"/><path d="M28 14l-4 3M30 20l-5 4M34 25l-4 5" stroke="#8b7568" stroke-width="1"/>` : '';
+    const colmillos = a.raza === 'orco' ? `<path d="M43.500 57l1-6 2 6zM56.500 57l-1-6-2 6z" fill="#e4d8b8"/>` : '';
+    const ojo = capucha || a.raza === 'tiefling' ? '#f0c060' : a.raza === 'elfo' ? '#a9d3c0' : a.raza === 'orco' ? '#d9a441' : '#d8cdb6';
+    const cara = `<g ${T(50, 40, ancho)}>${orejas}<path d="M37 37q0-15 13-15t13 15l-1.300 11Q59 58 50 63 41 58 38.300 48z" fill="${piel}"/>
+      <path d="M50 22q13 0 13 15l-1.300 11Q59 58 50 63l2-9 1-5-2.500-1L50 38z" fill="${N}" opacity=".5"/><path d="M38.500 45q3 2 5 8l2 7q-6-4-7-12z" fill="${N}" opacity=".22"/><path d="M40 33q3-7 9-8-2 5-2 9z" fill="${pL}" opacity=".6"/>
+      <path d="M38.500 38.500q5-3 10 .8l-.8 4q-4-2-8-.8zM61.500 38.500q-5-3-10 .8l.8 4q4-2 8-.8z" fill="${N}" opacity=".62"/><ellipse cx="44.300" cy="41" rx="1.700" ry=".95" fill="${ojo}"/><ellipse cx="55.700" cy="41" rx="1.600" ry=".85" fill="${ojo}" opacity=".85"/><circle cx="44.500" cy="41" r=".75" fill="${N}"/><circle cx="55.500" cy="41" r=".7" fill="${N}"/>
+      <path d="M39 37q5-2.500 9.500.6M61 37q-5-2.500-9.500.6" stroke="${hO}" stroke-width="1.500" fill="none"/><path d="M49.500 40l-1.800 8.500q1.500 1.500 3 1" stroke="${pO}" stroke-width="1" fill="none"/>
+      <path d="M45.500 54.800q4.500-1.300 9 0" stroke="${N}" stroke-width="1.200" fill="none"/><path d="M47.500 57.200q2.500.8 5 0" stroke="${pO}" stroke-width=".9" fill="none"/>${colmillos}${barbas}${capucha ? '' : cuero}</g>`;
+    const tocado = ['',
+      `<path d="M50 5Q24 9 25 44q0 15 7 27l8 2q-7-14-6-28 2-19 16-19t16 19q1 14-6 28l8-2q7-12 7-27Q76 9 50 5z" fill="${r}"/><path d="M50 5q26 4 25 39 0 15-7 27l-8 2q7-14 6-28-2-19-16-19z" fill="${N}" opacity=".45"/><path d="M34 45q2-19 16-19t16 19q-1-3-3-6-6-4-13-4t-13 4q-2 3-3 6z" fill="${N}" opacity=".78"/><path d="M47 8Q30 13 29 40" stroke="${rL}" stroke-width="1.200" fill="none"/>`,
+      `<path d="M34 41q-1-25 16-26 17 1 16 26l-5-3-8-2v14l-3 4-3-4V36l-8 2z" fill="${metal}"/><path d="M50 15q17 1 16 26l-5-3-8-2v14l-3 4z" fill="${N}" opacity=".42"/><path d="M34 37q16-7 32 0" stroke="#a8843f" stroke-width="1.800" fill="none"/><path d="M50 15v21" stroke="#dfe4e6" stroke-width="1"/>`,
+      `<path d="M20 36q9-6 18-7Q40 10 55 3q-2 6 2 10 5 6 5 16 10 1 18 7-14 4-30 4t-30-4z" fill="${rO}"/><path d="M38 29Q40 10 55 3q-4 8-6 25z" fill="${rL}" opacity=".55"/><path d="M38 29q12 4 24 0l.5 3q-12 4-25 0z" fill="#a8843f"/><path d="M36 38q14 5 28 0l-1 5q-13-3-26 0z" fill="${N}" opacity=".5"/>`,
+      `<path d="M36.500 34q13.500-6 27 0" stroke="#c9a25a" stroke-width="2" fill="none"/><path d="M50 26l3 4-3 5-3-5z" fill="#a3231f" stroke="#e2c27c" stroke-width=".7"/>`][a.tocado] || '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" aria-hidden="true"><defs><radialGradient id="${i}f" cx=".32" cy=".35" r=".8"><stop offset="0" stop-color="#6e5238"/><stop offset=".55" stop-color="#2e2018"/><stop offset="1" stop-color="#0f0a08"/></radialGradient><linearGradient id="${i}m" x1="0" x2="1"><stop offset="0" stop-color="#d9dcda"/><stop offset=".5" stop-color="#878e90"/><stop offset="1" stop-color="#454b4e"/></linearGradient><linearGradient id="${i}r" x1="0" x2="1" y2=".4"><stop offset="0" stop-color="${rL}"/><stop offset=".5" stop-color="${r}"/><stop offset="1" stop-color="${rO}"/></linearGradient><filter id="trazo" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.700"/></filter></defs>
+      <rect width="100" height="100" fill="url(#${i}f)"/><g filter="url(#trazo)">${arma}${detras}<path d="M42 54h16v18H42z" fill="${pO}"/><path d="M6 104q1-26 20-30l16-6q8 7 16 0l16 6q19 4 20 30z" fill="url(#${i}r)"/><path d="M42 68q8 7 16 0l5 3q-13 16-26 0z" fill="${rO}"/><path d="M27 75q-6 12-5 28M36 73q4 14 3 30M73 75q6 12 5 28M62 74q-3 14-2 30" stroke="${N}" stroke-width="1.300" opacity=".5" fill="none"/><path d="M10 88q5-12 17-13" stroke="${rL}" stroke-width="1.300" fill="none"/><circle cx="50" cy="78" r="3.200" fill="#a8843f"/><circle cx="49.300" cy="77.300" r="1.300" fill="#ecd08c"/>${cuernos}${cara}<g ${T(50, 40, ancho)}>${tocado}</g></g></svg>`;
+  }
+  const calavera = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200"><defs><radialGradient id="f" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#7d1d18"/><stop offset="1" stop-color="#1c0705"/></radialGradient></defs><rect width="100" height="100" fill="url(#f)"/><path d="M50 16q-29 0-29 28 0 13 9 19l2 13q18 8 36 0l2-13q9-6 9-19 0-28-29-28z" fill="#d8caa6"/><path d="M50 16q29 0 29 28 0 13-9 19l-2 13q-9 4-18 4z" fill="#0c0806" opacity=".32"/><path d="M29 45q8-6 16 1-1 11-9 11-7-1-7-12zM71 45q-8-6-16 1 1 11 9 11 7-1 7-12zM50 55l-5 9h10z" fill="#160b08"/><path d="M38 69v8M44 70v9M50 71v9M56 70v9M62 69v8" stroke="#160b08" stroke-width="1.800"/></svg>`;
+
+  // ---- Terreno
+  let grano = null;
+  function textura() {
+    if (grano) return grano;
+    const n = 192, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n), r = L.azar(77), v = [];
+    for (const k of [6, 16, 48]) v.push([k, Array.from({ length: k * k }, () => r())]);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let s = r() * .5; for (const [k, m] of v) { const a = x / n * k, b = y / n * k, i = a | 0, j = b | 0, u = a - i, w = b - j, q = (p, t) => m[(t % k) * k + p % k]; s += (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - w) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * w; }
+      const z = (s / 3.5 - .5) * 2, p = (y * n + x) * 4; d.data[p] = d.data[p + 1] = d.data[p + 2] = z > 0 ? 255 : 0; d.data[p + 3] = Math.min(255, Math.abs(z) * 105);
+    }
+    g.putImageData(d, 0, 0); return grano = c;
+  }
+  const SUELO = { cueva: '#74634f', calabozo: '#77705f', salon: '#8a7c68', dormitorio: '#70492b', patio: '#7d7562', bosque: '#4d5a33' };
+  const ROCA = { cueva: '#2a211b', calabozo: '#211e1c', salon: '#241a18', dormitorio: '#21160f', patio: '#262b1d', bosque: '#26301b' };
+
+  function pieza(g, o, s, r) {
+    // Dibuja en una casilla de 1x1 con la luz arriba a la izquierda
+    const F = (c, f) => { g.fillStyle = c; g.beginPath(); f(); g.fill(); }, S = (c, w, f) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); f(); g.stroke(); };
+    const C = (x, y, q) => { g.moveTo(x + q, y); g.arc(x, y, q, 0, 7); }, B = (x, y, w, h, q = .04) => g.roundRect(x, y, w, h, q), P = l => { l.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+    const esfera = (x, y, q, a, b) => { const d = g.createRadialGradient(x - q * .4, y - q * .4, q * .1, x, y, q); d.addColorStop(0, a); d.addColorStop(1, b); return d; };
+    const sombra = f => { g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = s * .16; g.shadowOffsetX = s * .07; g.shadowOffsetY = s * .09; f(); g.restore(); };
+    const lin = (x0, y0, x1, y1, a, b) => { const d = g.createLinearGradient(x0, y0, x1, y1); d.addColorStop(0, a); d.addColorStop(1, b); return d; };
+    const luz = (x, y, q, c) => { g.save(); g.globalCompositeOperation = 'lighter'; const d = g.createRadialGradient(x, y, 0, x, y, q); d.addColorStop(0, c); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(x - q, y - q, q * 2, q * 2); g.restore(); };
+    const H = {
+      columna() { sombra(() => F('#8f8676', () => B(.08, .08, .84, .84, .05))); F(lin(.1, .1, .9, .9, '#b0a68f', '#5f574a'), () => B(.11, .11, .78, .78, .04)); F(esfera(.5, .5, .33, '#efe6cf', '#736a59'), () => C(.5, .5, .33)); S('rgba(30,22,16,.6)', .02, () => C(.5, .5, .25)); },
+      arbol() { const l = (q, n) => { for (let i = 0; i <= 36; i++) { const a = i / 36 * 6.283, z = q * (1 + .1 * Math.sin(a * n) + .07 * Math.sin(a * 11 + n)); g.lineTo(.5 + Math.cos(a) * z, .5 + Math.sin(a) * z); } }; const n = 5 + Math.floor(r() * 3); sombra(() => F('#1f2c14', () => l(.47, n))); F(esfera(.5, .5, .42, '#6d8038', '#2b3c1a'), () => l(.4, n + 1)); for (let i = 0; i < 16; i++) { const a = r() * 6.283, d = r() * .3; F(r() < .5 ? 'rgba(150,165,80,.35)' : 'rgba(12,20,6,.35)', () => C(.5 + Math.cos(a) * d, .5 + Math.sin(a) * d, .03 + r() * .05)); } },
+      roca() { const l = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, q = .34 + r() * .1; l.push([.5 + Math.cos(a) * q, .5 + Math.sin(a) * q * .92]); } sombra(() => F('#5a5147', () => P(l))); F(lin(.15, .1, .85, .9, '#a89c88', '#453d35'), () => P(l)); const c = [.44, .42]; F('rgba(235,225,200,.25)', () => P([c, l[4], l[5], l[6]])); F('rgba(10,6,4,.32)', () => P([c, l[0], l[1], l[2]])); S('rgba(15,10,6,.55)', .018, () => { for (const k of [1, 3, 6]) { g.moveTo(...c); g.lineTo(...l[k]); } }); },
+      estalagmita() { for (const [x, y, q] of [[.4, .42, .32], [.7, .7, .2]]) { sombra(() => F('#4b4036', () => C(x, y, q))); for (let i = 0; i < 4; i++) F(['#64574a', '#83745f', '#a3937a', '#d8c9a8'][i], () => C(x - i * .015, y - i * .015, q * (1 - i * .27))); } },
+      mesa() { sombra(() => F('#50321c', () => B(.08, .18, .84, .64))); F(lin(0, .2, 0, .8, '#9a6a3c', '#643f22'), () => B(.1, .2, .8, .6, .03)); S('rgba(35,18,8,.6)', .015, () => { for (const y of [.35, .5, .65]) { g.moveTo(.1, y); g.lineTo(.9, y); } }); F('#d8caa6', () => B(.24, .3, .2, .16, .01)); F('#a8843f', () => C(.68, .56, .07)); F('#5e1512', () => C(.68, .56, .045)); },
+      cama() { sombra(() => F('#3f2614', () => B(.14, .05, .72, .9))); F('#d9ccb0', () => B(.19, .1, .62, .8)); F('#efe5cd', () => B(.26, .13, .48, .19, .06)); F(lin(.2, 0, .8, 0, '#8f2b24', '#4d110e'), () => B(.19, .38, .62, .53)); F('#c4b694', () => B(.19, .36, .62, .08, .02)); S('rgba(20,5,4,.45)', .02, () => { g.moveTo(.35, .46); g.quadraticCurveTo(.4, .7, .32, .9); g.moveTo(.62, .46); g.quadraticCurveTo(.55, .7, .66, .9); }); },
+      cofre() { sombra(() => F('#4b2d17', () => B(.13, .24, .74, .54, .06))); F(lin(0, .24, 0, .78, '#99653a', '#4d2e18'), () => B(.15, .26, .7, .5, .05)); F('#c9a25a', () => { B(.22, .24, .08, .54, .01); B(.7, .24, .08, .54, .01); }); S('#23140a', .025, () => { g.moveTo(.15, .47); g.lineTo(.85, .47); }); F('#e2c27c', () => B(.43, .4, .14, .17, .02)); F('#23140a', () => C(.5, .48, .025)); },
+      altar() { sombra(() => F('#4a443b', () => B(.05, .18, .9, .64))); F(lin(0, .2, 0, .8, '#a59b86', '#5e564a'), () => B(.08, .21, .84, .56, .02)); F('rgba(105,14,10,.85)', () => { C(.5, .47, .13); C(.58, .56, .07); B(.51, .55, .035, .25, .01); }); S('rgba(30,22,16,.7)', .018, () => C(.5, .48, .21)); for (const x of [.18, .82]) { F('#efe3bf', () => C(x, .34, .05)); F('#ffcf6a', () => C(x, .34, .022)); luz(x, .34, .75, 'rgba(190,95,25,.4)'); } },
+      barril() { for (const [x, y, q] of [[.32, .33, .23], [.7, .42, .21], [.42, .72, .22]]) { sombra(() => F('#3f2614', () => C(x, y, q))); F(esfera(x, y, q, '#b07c48', '#5b3a20'), () => C(x, y, q * .88)); S('#2b2520', .03, () => C(x, y, q * .8)); S('rgba(35,18,8,.55)', .012, () => { for (const d of [-.3, 0, .3]) { g.moveTo(x + d * q, y - q * .7); g.lineTo(x + d * q, y + q * .7); } }); } },
+      escombro() { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, d = i ? .27 : 0, x = .5 + Math.cos(a) * d, y = .5 + Math.sin(a) * d, q = .1 + r() * .08, t = r() * 3, l = [0, 1, 2, 3, 4].map(k => [x + Math.cos(t + k * 1.257) * q, y + Math.sin(t + k * 1.257) * q]); sombra(() => F('#5b5346', () => P(l))); F(lin(x - q, y - q, x + q, y + q, '#aa9f8a', '#544b40'), () => P(l)); } },
+      estanteria() { sombra(() => F('#2f1c0f', () => B(.04, .2, .92, .56))); F('#5f3d22', () => B(.06, .22, .88, .52, .02)); F('#1c100a', () => B(.1, .28, .8, .38, .01)); let x = .11; const T = ['#7d211c', '#2f4a3a', '#8a6a34', '#33405c', '#5b3550', '#a08c60']; while (x < .84) { const w = .045 + r() * .045; F(T[Math.floor(r() * 6)], () => B(x, .3, w, .34, .008)); x += w + .008; } },
+      trono() { sombra(() => F('#3a2410', () => B(.14, .06, .72, .84, .06))); F(lin(.1, 0, .9, 1, '#e2c27c', '#6d4b1e'), () => B(.16, .08, .68, .8, .05)); F(lin(0, .3, 0, .8, '#9d2a22', '#4d100c'), () => B(.29, .3, .42, .5, .04)); F('#3a2410', () => B(.24, .13, .52, .1, .02)); F('#c0392b', () => C(.5, .18, .045)); },
+      pozo() { sombra(() => F('#6d6455', () => C(.5, .5, .45))); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; F(['#a0947d', '#857a66', '#948870'][i % 3], () => { g.arc(.5, .5, .44, a + .03, a + .6); g.arc(.5, .5, .29, a + .6, a + .03, true); }); } F('#070a0b', () => C(.5, .5, .28)); F('rgba(70,110,115,.35)', () => C(.45, .55, .14)); },
+      fuego() { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; F('#4b443b', () => C(.5 + Math.cos(a) * .37, .5 + Math.sin(a) * .37, .085)); } F('#1a0d07', () => C(.5, .5, .3)); S('#4a2b15', .07, () => { g.moveTo(.32, .36); g.lineTo(.68, .64); g.moveTo(.68, .36); g.lineTo(.32, .64); }); F(esfera(.52, .52, .24, '#fff0b0', '#d3500f'), () => { for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283, q = i % 2 ? .13 : .25; g.lineTo(.5 + Math.cos(a) * q, .5 + Math.sin(a) * q); } }); luz(.5, .5, 3.2, 'rgba(215,110,30,.55)'); }
+    };
+    H[o]();
+  }
+
+  function pintarSuelo(m, W, H, s, ox, oy, dpr) {
+    const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'), r = L.azar(m.semilla), hay = (x, y) => L.celda(m, x, y);
+    const hecho = !['cueva', 'bosque'].includes(m.tipo), abierto = (x, y) => x < 0 || y < 0 || x >= m.w || y >= m.h ? false : hay(x, y) !== '#';
+    g.scale(dpr, dpr); g.fillStyle = ROCA[m.tipo]; g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = .55; g.fillStyle = g.createPattern(textura(), 'repeat'); g.fillRect(0, 0, W, H); g.restore();
+    g.translate(ox, oy); g.scale(s, s);
+    const cada = f => { for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) f(x, y, m.c[y][x]); };
+    // Muro: sillares si es obra, peñascos si es cueva
+    if (m.tipo !== 'bosque') {
+      g.save(); g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = s * dpr * .25;
+      cada((x, y, k) => { if (k === '#') return; for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) if (!abierto(x + dx, y + dy)) {
+        if (hecho) { g.fillStyle = '#5d554a'; g.fillRect(x + .5 + dx * .5 - (dx ? .16 : .5) + dx * .16, y + .5 + dy * .5 - (dy ? .16 : .5) + dy * .16, dx ? .32 : 1, dy ? .32 : 1); }
+        else for (let i = 0; i < 3; i++) { const t = (i + r()) / 3 - .5, a = x + .5 + dx * .66 + (dx ? 0 : t), b = y + .5 + dy * .66 + (dy ? 0 : t), q = .15 + r() * .11; g.fillStyle = mezcla('#5e5042', (r() - .55) * .4); g.beginPath(); for (let j = 0; j < 7; j++) { const e = j / 7 * 6.283, z = q * (.8 + r() * .4); g.lineTo(a + Math.cos(e) * z, b + Math.sin(e) * z); } g.fill(); }
+      } });
+      g.restore();
+      if (hecho) cada((x, y, k) => { if (k === '#') return; for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (!abierto(x + dx, y + dy)) for (let i = 0; i < 2; i++) { g.fillStyle = mezcla('#8d816d', (r() - .5) * .35); const a = dx ? x + (dx > 0 ? 1.03 : -.29) : x + i * .5 + .02, b = dy ? y + (dy > 0 ? 1.03 : -.29) : y + i * .5 + .02; g.fillRect(a, b, dx ? .26 : .46, dy ? .26 : .46); g.fillStyle = 'rgba(255,240,210,.16)'; g.fillRect(a, b, dx ? .26 : .46, .035); } });
+    }
+    // Piso
+    cada((x, y, k) => {
+      if (k === '#') return; const base = SUELO[m.tipo]; g.fillStyle = mezcla(base, (r() - .5) * .1); g.fillRect(x, y, 1.02, 1.02);
+      if (m.tipo === 'calabozo') { const cortes = r() < .5 ? [[0, 0, .6, .5], [.6, 0, .4, .5], [0, .5, .35, .5], [.35, .5, .65, .5]] : [[0, 0, .5, 1], [.5, 0, .5, .55], [.5, .55, .5, .45]]; for (const [a, b, w, h] of cortes) { g.fillStyle = mezcla(base, (r() - .5) * .28); g.fillRect(x + a + .02, y + b + .02, w - .04, h - .04); } }
+      else if (m.tipo === 'salon') { g.fillStyle = (x + y) % 2 ? '#6b5e4d' : '#978a74'; g.fillRect(x + .015, y + .015, .97, .97); }
+      else if (m.tipo === 'dormitorio') for (let i = 0; i < 4; i++) { g.fillStyle = mezcla(base, (r() - .5) * .26); g.fillRect(x, y + i * .25, 1.02, .235); if (r() < .3) { g.fillStyle = 'rgba(20,9,3,.6)'; g.fillRect(x + r() * .9, y + i * .25, .02, .235); } }
+      else if (m.tipo === 'patio') for (let i = 0; i < 9; i++) { g.fillStyle = r() < .1 ? '#5d6538' : mezcla(base, (r() - .5) * .3); g.beginPath(); g.roundRect(x + (i % 3) / 3 + .02, y + Math.floor(i / 3) / 3 + .02, .29, .29, .09); g.fill(); }
+      else if (m.tipo === 'bosque' && k !== ',') for (let i = 0; i < 7; i++) { g.strokeStyle = r() < .5 ? 'rgba(140,155,80,.45)' : 'rgba(20,28,10,.45)'; g.lineWidth = .025; const a = x + r(), b = y + r(); g.beginPath(); g.moveTo(a, b); g.lineTo(a + (r() - .5) * .1, b - .13); g.stroke(); }
+      else if (m.tipo === 'cueva') { for (let i = 0; i < 3; i++) if (r() < .5) { g.fillStyle = r() < .5 ? 'rgba(20,13,8,.3)' : 'rgba(225,205,170,.2)'; g.beginPath(); g.arc(x + r(), y + r(), .02 + r() * .05, 0, 7); g.fill(); } if (r() < .22) { g.strokeStyle = 'rgba(20,13,8,.5)'; g.lineWidth = .025; g.beginPath(); let a = x + r(), b = y + r(); g.moveTo(a, b); for (let i = 0; i < 3; i++) g.lineTo(a += (r() - .5) * .5, b += (r() - .5) * .5); g.stroke(); } }
+      if (k === ',' && m.tipo === 'salon') { g.fillStyle = '#6f1713'; g.fillRect(x, y, 1.02, 1.02); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + .3, y + .3, .4, .4); g.fillStyle = '#c0964b'; if (hay(x - 1, y) !== ',') g.fillRect(x + .06, y, .05, 1.02); if (hay(x + 1, y) !== ',') g.fillRect(x + .89, y, .05, 1.02); }
+      else if (k === ',') { g.fillStyle = mezcla('#7d6442', (r() - .5) * .14); g.beginPath(); g.arc(x + .5, y + .5, .72, 0, 7); g.fill(); }
+    });
+    // Agua con orillas redondeadas
+    const agua = (x, y) => hay(x, y) === '~';
+    const charco = (x, y, e) => { const q = (a, b) => agua(x + a, y) || agua(x, y + b) ? 0 : .42; g.beginPath(); g.roundRect(x - e, y - e, 1 + 2 * e, 1 + 2 * e, [q(-1, -1), q(1, -1), q(1, 1), q(-1, 1)]); g.fill(); };
+    g.fillStyle = 'rgba(25,17,10,.55)'; cada((x, y, k) => { if (k === '~') charco(x, y, .06); }); g.fillStyle = '#21494c'; cada((x, y, k) => { if (k === '~') charco(x, y, -.005); });
+    // Lo hondo se pinta de una vez para que no se vean círculos encimados
+    g.fillStyle = 'rgba(5,20,26,.42)'; g.beginPath(); cada((x, y, k) => { if (k === '~' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => agua(x + a, y + b)).length > 2) { g.moveTo(x + 1.12, y + .5); g.arc(x + .5, y + .5, .62, 0, Math.PI * 2); } }); g.fill();
+    cada((x, y, k) => { if (k !== '~') return; g.strokeStyle = 'rgba(165,210,200,.38)'; g.lineWidth = .025; for (let i = 0; i < 2; i++) { const a = x + .1 + r() * .4, b = y + .2 + r() * .6; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + .18, b - .08, a + .36, b); g.stroke(); } });
+    // Grano general sobre el piso y sombra que cae del muro
+    g.save(); g.beginPath(); cada((x, y, k) => { if (k !== '#') g.rect(x, y, 1.01, 1.01); }); g.clip();
+    g.save(); g.scale(1 / s, 1 / s); g.globalAlpha = .7; g.fillStyle = g.createPattern(textura(), 'repeat'); g.fillRect(0, 0, m.w * s, m.h * s); g.restore();
+    cada((x, y, k) => { if (k === '#' || m.tipo === 'bosque') return; for (const [dx, dy, f] of [[0, -1, .62], [-1, 0, .5], [0, 1, .3], [1, 0, .3]]) if (!abierto(x + dx, y + dy) && !(x + dx < 0 || y + dy < 0 || x + dx >= m.w || y + dy >= m.h)) { const e = .5, d = g.createLinearGradient(x + (dx > 0 ? 1 : 0), y + (dy > 0 ? 1 : 0), x + (dx > 0 ? 1 - e : dx < 0 ? e : 0), y + (dy > 0 ? 1 - e : dy < 0 ? e : 0)); d.addColorStop(0, `rgba(0,0,0,${f})`); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(x, y, 1.01, 1.01); } });
+    g.strokeStyle = 'rgba(12,7,4,.42)'; g.lineWidth = 1.1 / s; g.beginPath(); cada((x, y, k) => { if (k !== '#') g.rect(x, y, 1, 1); }); g.stroke(); g.restore();
+    // Primero lo que tapa, luego lo que ilumina
+    for (const paso of [0, 1]) for (const k in m.o) { const o = m.o[k]; if ((o === 'fuego' || o === 'altar' ? 1 : 0) !== paso) continue; const [x, y] = k.split(',').map(Number); g.save(); g.translate(x, y); pieza(g, o, s * dpr, L.azar(m.semilla + x * 131 + y * 7)); g.restore(); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .38, W / 2, H / 2, Math.hypot(W, H) * .56); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(6,2,0,.55)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    return c;
+  }
+  const ICONO = {
+    terreno: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>', grupo: '<path d="M12 3l8 3v6q0 6-8 9-8-3-8-9V6zM12 3v18M4 11h16"/>',
+    pnj: '<path d="M12 3q-7 1-7 9 0 4 2 9l3-1h4l3 1q2-5 2-9 0-8-7-9zM9 11l2 1M15 11l-2 1M10 16h4"/>', improvisar: '<path d="M12 2l9 5v10l-9 5-9-5V7zM12 7l5 8H7zM12 7V2M17 15l4 2M7 15l-4 2M12 7l9 0M12 7L3 7M12 22l5-7M12 22l-5-7"/>'
+  };
+  self.Arte = { retrato, calavera, pintarSuelo, ICONO };
+}
+</script><script>
+// Conexión entre celulares. El DM es la fuente; los jugadores solo reciben.
+// Hay dos caminos: directo (WebRTC con PeerJS) y, si no se puede, por internet con un servidor público de mensajes.
+// Por el segundo todo va cifrado con una llave que sale del código de la mesa.
+{
+  const LIB = 'peerjs.min.js', PRE = 'mesa-de-bolsillo-dnd-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const SERVIDORES = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  let lib = null;
+  const carga = () => lib = lib || new Promise((si, no) => { if (!self.RTCPeerConnection) return no(Error('sin conexión directa')); const s = document.createElement('script'); s.src = LIB; s.onload = si; s.onerror = () => { lib = null; no(Error('sin librería')); }; document.head.appendChild(s); });
+  const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), n => ABC[n % ABC.length]).join('');
+  const limpio = c => c.toUpperCase().replace(/[^A-Z0-9]/g, ''), id = c => PRE + limpio(c);
+  const enArtifact = () => /claude/.test(location.hostname) && !/\.github\.io$/.test(location.hostname);
+  let ultimo = 0; const sello = () => ultimo = Math.max(ultimo + 1, Date.now());
+  const enc = new TextEncoder(), dec = new TextDecoder();
+
+  // ---- MQTT mínimo: conectar, suscribirse, publicar y latido
+  const texto = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  function paquete(tipo, cabeza, cuerpo) {
+    let n = cabeza.length + (cuerpo ? cuerpo.length : 0); const t = []; do { let b = n % 128; n = Math.floor(n / 128); if (n) b |= 128; t.push(b); } while (n);
+    const r = new Uint8Array(1 + t.length + cabeza.length + (cuerpo ? cuerpo.length : 0)); r[0] = tipo; r.set(t, 1); r.set(cabeza, 1 + t.length); if (cuerpo) r.set(cuerpo, 1 + t.length + cabeza.length); return r;
+  }
+  function canal(url, tema, llega, cambio) {
+    let ws, vivo = true, lista = false, espera, oido = 0, resto = new Uint8Array(0);
+    const cae = () => { if (lista) { lista = false; cambio(); } if (vivo) { clearTimeout(espera); espera = setTimeout(abre, 3000); } };
+    const corta = () => { const w = ws; ws = null; if (w) { w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch (e) { } } };
+    function abre() {
+      if (!vivo) return; corta(); resto = new Uint8Array(0); oido = Date.now();
+      try { ws = new WebSocket(url, 'mqtt'); } catch (e) { return cae(); }
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => ws.send(paquete(16, [0, 4, 77, 81, 84, 84, 4, 2, 0, 60, ...texto('mdb' + Array.from(crypto.getRandomValues(new Uint8Array(9)), n => (n % 36).toString(36)).join(''))]));
+      ws.onmessage = e => {
+        oido = Date.now(); const a = new Uint8Array(e.data), b = new Uint8Array(resto.length + a.length); b.set(resto); b.set(a, resto.length); let i = 0;
+        for (;;) {
+          let j = i + 1, n = 0, m = 1, x; if (j >= b.length) break;
+          do { x = b[j++]; n += (x & 127) * m; m *= 128; } while (x & 128 && j < b.length); if (x & 128 || j + n > b.length) break;
+          const tipo = b[i] >> 4, c = b.subarray(j, j + n); i = j + n;
+          if (tipo === 2) { if (c[1]) { corta(); return cae(); } ws.send(paquete(130, [0, 1, ...texto(tema), 0])); }
+          if (tipo === 9) { lista = true; cambio(true); }
+          if (tipo === 3) llega(c.slice(2 + (c[0] << 8 | c[1])));
+        }
+        resto = b.slice(i);
+      };
+      ws.onclose = ws.onerror = () => { corta(); cae(); };
+    }
+    // Un celular que se bloquea puede dejar la conexión muerta sin avisar
+    const late = () => { if (!vivo) return; if (ws && Date.now() - oido > (lista ? 40000 : 12000)) { corta(); cae(); } else if (lista) ws.send(paquete(192, [])); };
+    const reloj = setInterval(late, 15000), corto = setInterval(() => { if (!lista && ws && Date.now() - oido > 12000) late(); }, 4000); abre();
+    return { get lista() { return lista; }, publica(t, bytes) { if (lista && ws && ws.readyState === 1) ws.send(paquete(48, texto(t), bytes)); }, despierta() { if (Date.now() - oido > 20000) { clearTimeout(espera); if (lista) { lista = false; cambio(); } abre(); } }, cierra() { vivo = false; clearInterval(reloj); clearInterval(corto); clearTimeout(espera); corta(); } };
+  }
+  function relevo(cod, soyDM, llega, cambio) {
+    let vivo = true, canales = [], llave, base;
+    (async () => {
+      const m = await crypto.subtle.importKey('raw', enc.encode(limpio(cod)), 'PBKDF2', false, ['deriveBits']);
+      const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('mesa-de-bolsillo'), iterations: 150000 }, m, 512));
+      llave = await crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+      base = 'mdb/' + Array.from(b.slice(32, 52), x => x.toString(16).padStart(2, '0')).join(''); if (!vivo) return;
+      const abre = async bytes => { let d; try { d = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, llave, bytes.slice(12)))); } catch (e) { return; } if (vivo && d) llega(d); };
+      canales = SERVIDORES.map(u => canal(u, base + (soyDM ? '/dm' : '/m'), abre, cambio));
+    })().catch(() => { });
+    return {
+      get lista() { return canales.some(c => c.lista); },
+      async manda(d) { if (!canales.some(c => c.lista)) return; const iv = crypto.getRandomValues(new Uint8Array(12)), x = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, llave, enc.encode(JSON.stringify(d)))), b = new Uint8Array(12 + x.length); b.set(iv); b.set(x, 12); canales.forEach(c => c.publica(base + (soyDM ? '/m' : '/dm'), b)); },
+      despierta() { canales.forEach(c => c.despierta()); }, cierra() { vivo = false; canales.forEach(c => c.cierra()); }
+    };
+  }
+
+  function anfitrion(cod, foto, cambio, ficha) {
+    let peer, vivo = true, espera, directo = 'conectando', junta = null; const con = new Map(), lejos = new Map(), vistos = new Map();
+    const gente = () => { const m = new Map(); con.forEach((x, c) => m.set(x.g || c, x.pj)); lejos.forEach((x, g) => { if (!m.has(g) || x.pj) m.set(g, x.pj); }); return [...m.values()]; };
+    const avisa = () => { if (!vivo) return; const q = gente(); cambio({ estado: directo === 'listo' || rel.lista || q.length ? 'listo' : directo, n: q.length, quienes: q }); };
+    const pone = e => { directo = e; avisa(); }, mesa = () => ({ t: 'mesa', n: sello(), v: foto() });
+    // De un jugador solo se acepta qué personaje mira y cambios a su propia hoja, que la app limpia
+    function oye(d, x, g) {
+      if (typeof d.pj === 'string' && (d.t === 'soy' || d.t === 'hola')) x.pj = d.pj.slice(0, 20);
+      if (d.t !== 'ficha' || !x.pj) return; if (g) { if (!(d.n > (vistos.get(g) || 0))) return; vistos.set(g, d.n); } ficha(x.pj, d.v);
+    }
+    const gid = d => typeof d.g === 'string' && d.g ? d.g.slice(0, 24) : null;
+    const rel = relevo(cod, true, d => {
+      const g = gid(d); if (!g) return; if (d.t === 'adios') { if (lejos.delete(g)) avisa(); return; }
+      if (!lejos.has(g) && lejos.size > 30) return; const x = lejos.get(g) || { pj: null }, antes = x.pj, nuevo = !lejos.has(g); x.visto = Date.now(); lejos.set(g, x); oye(d, x, g);
+      if (d.t === 'hola') manda(); if (nuevo || antes !== x.pj) avisa();
+    }, () => { avisa(); if (rel.lista && lejos.size) manda(); });
+    const manda = () => { if (!junta) junta = setTimeout(() => { junta = null; if (vivo) rel.manda(mesa()); }, 80); };
+    const reloj = setInterval(() => { let n = 0; lejos.forEach((x, g) => { if (Date.now() - x.visto > 60000) { lejos.delete(g); n++; } }); if (n) avisa(); if (lejos.size) rel.manda({ t: 'pulso', n: sello() }); }, 12000);
+    const abre = async () => {
+      if (!vivo) return; pone('conectando');
+      try { await carga(); } catch (e) { pone('error'); if (self.RTCPeerConnection) espera = setTimeout(abre, 5000); return; }
+      if (!vivo) return; try { peer = new Peer(id(cod)); } catch (e) { return pone('error'); }
+      peer.on('open', () => pone('listo'));
+      peer.on('connection', c => {
+        c.on('open', () => { con.set(c, { pj: null, g: null }); c.send(mesa()); avisa(); });
+        c.on('data', d => { const x = con.get(c); if (!d || !x) return; x.g = gid(d) || x.g; oye(d, x, x.g); if (d.t === 'soy') avisa(); });
+        const fin = () => { if (con.delete(c)) avisa(); }; c.on('close', fin); c.on('error', fin);
+      });
+      peer.on('disconnected', () => { if (vivo && !peer.destroyed) setTimeout(() => { if (vivo && !peer.destroyed) try { peer.reconnect(); } catch (e) { } }, 1500); });
+      peer.on('error', e => { if (['unavailable-id', 'network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(e.type)) { if (con.size) return avisa(); pone('error'); peer.destroy(); clearTimeout(espera); espera = setTimeout(abre, 4000); } });
+    };
+    const vuelve = () => { if (!document.hidden) rel.despierta(); }; document.addEventListener('visibilitychange', vuelve);
+    setTimeout(abre, 0);
+    return { manda() { if (con.size) { const m = mesa(); con.forEach((x, c) => { if (c.open) c.send(m); }); } if (lejos.size) manda(); }, cierra() { vivo = false; clearTimeout(espera); clearTimeout(junta); clearInterval(reloj); document.removeEventListener('visibilitychange', vuelve); rel.cierra(); if (peer) peer.destroy(); } };
+  }
+
+  function invitado(cod, pj, llega, cambio) {
+    let peer, con, vivo = true, espera, limite, oido = 0, n = 0, rel = null, pedido = 0, directo = 'conectando', estado = '', inicio = Date.now();
+    const g = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => (x % 36).toString(36)).join('');
+    const cerca = () => !!(con && con.open), porRel = () => !!rel && rel.lista && Date.now() - oido < 40000;
+    const mira = () => {
+      if (!vivo) return; let e = 'conectando';
+      if (cerca() || porRel()) { e = 'listo'; inicio = Date.now(); } else if (rel && rel.lista && pedido && Date.now() - pedido > 6000) e = 'nadie'; else if (Date.now() - inicio > 12000) e = directo === 'nadie' ? 'nadie' : 'error';
+      if (e !== estado) { estado = e; cambio(e); }
+    };
+    const recibe = d => {
+      if (!d || (d.t !== 'mesa' && d.t !== 'pulso')) return; if (d.n && d.n <= n && Date.now() - oido < 20000) { oido = Date.now(); return; }
+      if (d.n) n = d.n; oido = Date.now(); if (d.t === 'mesa' && d.v) llega(d.v); mira();
+    };
+    const saluda = t => { if (rel) rel.manda({ t, g, pj: pj() || '', n: sello() }); };
+    const lejos = () => { if (!vivo || rel) return; rel = relevo(cod, false, recibe, si => { if (si) { pedido = pedido || Date.now(); saluda('hola'); } mira(); }); };
+    const otra = () => { if (!vivo) return; clearTimeout(limite); clearTimeout(espera); espera = setTimeout(abre, porRel() ? 45000 : 3000); };
+    const abre = async () => {
+      if (!vivo || cerca()) return; clearTimeout(limite); if (peer) peer.destroy();
+      try { await carga(); } catch (e) { directo = 'error'; lejos(); if (self.RTCPeerConnection) otra(); return; }
+      if (!vivo) return; let p; try { p = peer = new Peer(); } catch (e) { directo = 'error'; return lejos(); }
+      const falla = e => { if (p !== peer) return; directo = e; lejos(); mira(); otra(); }; limite = setTimeout(() => { if (!cerca()) falla('error'); }, 12000);
+      p.on('open', () => { const c = p.connect(id(cod), { reliable: true }); if (!c) return falla('error'); con = c; c.on('open', () => { clearTimeout(limite); directo = 'listo'; c.send({ t: 'soy', g, pj: pj() || '' }); mira(); }); c.on('data', recibe); c.on('close', () => { if (c === con) { con = null; falla('conectando'); } }); });
+      p.on('error', e => falla(e.type === 'peer-unavailable' ? 'nadie' : 'error'));
+    };
+    const aLejos = setTimeout(() => { if (!cerca()) lejos(); }, 2000);
+    let v = 0; const reloj = setInterval(() => { mira(); if (rel && ++v % (porRel() ? 15 : 4) === 0) saluda(porRel() ? 'sigo' : 'hola'); }, 1000);
+    const vuelve = () => { if (document.hidden || !vivo || cerca()) return; if (rel) { rel.despierta(); saluda('hola'); } else lejos(); }; document.addEventListener('visibilitychange', vuelve);
+    const adios = () => saluda('adios'); addEventListener('pagehide', adios);
+    mira(); abre();
+    return {
+      ficha(v) { const d = { t: 'ficha', g, n: sello(), v }; if (cerca()) { con.send(d); return true; } if (porRel()) { rel.manda(d); return true; } return false; },
+      soy() { if (cerca()) con.send({ t: 'soy', g, pj: pj() || '' }); saluda('soy'); },
+      cierra() { adios(); vivo = false; clearTimeout(espera); clearTimeout(limite); clearTimeout(aLejos); clearInterval(reloj); document.removeEventListener('visibilitychange', vuelve); removeEventListener('pagehide', adios); const r = rel; if (r) setTimeout(() => r.cierra(), 300); if (peer) peer.destroy(); }
+    };
+  }
+  self.Red = { codigo, anfitrion, invitado, enArtifact };
+}
+</script><script>
+{
+  const $ = i => document.getElementById(i), LLAVE = 'mesa-de-bolsillo-1';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const nuevaSemilla = () => Math.floor(Math.random() * 4294967295), uid = () => Math.random().toString(36).slice(2, 9);
+  const PJ = (nombre, clase, av) => ({ id: uid(), nombre, clase, pv: 10, max: 10, ca: 13, vel: 30, cans: 0, est: [], av });
+  const inicial = () => ({
+    tab: 'terreno', frase: 'Cueva inundada con un altar', tipo: 'cueva', tam: 'medio', cob: 'media', mapa: null, mapas: [], pnj: [], usados: [], cat: 'giro', ops: [], combate: null, cara: null, mostrar: false, codigo: null, abierta: false, id: uid(), titulo: 'Mi campaña', sesion: 1, notas: [], notaB: '', pausa: false,
+    grupo: [PJ('Jugador 1', 'Pícaro', { raza: 'elfo', piel: 0, pelo: 2, color: 4, tocado: 1, ropa: 5, arma: 1, barba: 0 }), PJ('Jugador 2', 'Brujo', { raza: 'elfo', piel: 2, pelo: 5, color: 0, tocado: 0, ropa: 3, arma: 2, barba: 0 }), PJ('Jugador 3', 'Pícaro', { raza: 'elfo', piel: 1, pelo: 3, color: 2, tocado: 4, ropa: 2, arma: 4, barba: 0 })]
+  });
+  let S = inicial(), sinGuardar = false;
+  const valido = o => o && Array.isArray(o.grupo) && Array.isArray(o.pnj) && Array.isArray(o.mapas);
+  try { const g = JSON.parse(localStorage.getItem(LLAVE)); if (valido(g)) S = Object.assign(inicial(), g); } catch (e) { sinGuardar = true; }
+  const PC = 'mesa-de-bolsillo-c-';
+  const LMODO = 'mesa-de-bolsillo-modo';  let modo = { rol: null, cod: '', pj: null, visto: {} }, red = null, estadoRed = '', gente = [], vista = null;
+  try { modo = Object.assign(modo, JSON.parse(localStorage.getItem(LMODO))); } catch (e) { }
+  let ejemplo = false; const guardaModo = () => { if (ejemplo) return; try { localStorage.setItem(LMODO, JSON.stringify(modo)); } catch (e) { } }, jugador = () => modo.rol === 'jugador';
+  const guarda = () => { if (jugador() || !modo.rol) return; if (red) red.manda(); try { localStorage.setItem(LLAVE, JSON.stringify(S)); sinGuardar = false; } catch (e) { sinGuardar = true; } };
+
+  // Lo pasajero no se guarda
+  let sel = null, otra = null, pincel = null, atras = [], editando = null, seguro = null, reloj;
+  const avisa = t => { $('aviso').textContent = t; $('aviso').hidden = false; clearTimeout(reloj); reloj = setTimeout(() => $('aviso').hidden = true, 1800); };
+
+  // ---- Retratos
+  const hechos = new Map(), svg = a => { const k = JSON.stringify(a); if (!hechos.has(k)) hechos.set(k, Arte.retrato(a)); return hechos.get(k); }, imgs = new Map();
+  function imagen(texto) {
+    if (imgs.has(texto)) return imgs.get(texto);
+    const i = new Image(); i.onload = pinta; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(texto); imgs.set(texto, i); return i;
+  }
+
+  // ---- Fichas
+  const quien = f => f.ref ? (S.grupo.find(p => p.id === f.ref) || S.pnj.find(p => p.id === f.ref)) : f;
+  const fichas = () => S.mapa ? S.mapa.fichas : [];
+  const limpia = () => { if (S.mapa) S.mapa.fichas = S.mapa.fichas.filter(quien); };
+  const ocupadas = () => new Set(fichas().map(f => L.clave(f.x, f.y)));
+  function pon(f, lejos) { const h = L.huecos(S.mapa, ocupadas(), lejos)[0]; if (!h) { avisa('Ya no caben más fichas'); return null; } f.x = h[0]; f.y = h[1]; f.id = f.id || uid(); fichas().push(f); return f; }
+  const foto = () => JSON.stringify({ mapa: S.mapa, grupo: S.grupo, pnj: S.pnj, combate: S.combate }), recuerda = () => { atras.push(foto()); if (atras.length > 30) atras.shift(); };
+  const salud = L.salud, sinTurno = () => { S.combate = null; };
+
+  function generar(leer) {
+    let cosas = S.mapa && !leer ? S.mapa.cosas : [], sin = S.mapa && !leer ? S.mapa.sin || [] : [], reconocidas = null;
+    if (leer) { const r = L.leerFrase(S.frase); if (r.tipo) S.tipo = r.tipo; if (r.tam) S.tam = r.tam; if (r.cob) S.cob = r.cob; cosas = r.cosas; sin = r.sin; reconocidas = r; }
+    const antes = fichas().filter(f => f.bando !== 'pj'); if (S.mapa && leer) recuerda();
+    const m = L.generar({ tipo: S.tipo, tam: S.tam, cob: S.cob, cosas, sin, semilla: nuevaSemilla() });
+    m.nombre = S.frase.trim() || L.TIPOS[S.tipo].n; m.desc = L.describir(D, m, L.azar(nuevaSemilla())); m.fichas = []; m.id = uid(); sinTurno();
+    if (reconocidas) m.leido = [L.TIPOS[S.tipo].n].concat(cosas.map(c => c === 'agua' ? 'Agua' : L.OBJ[c].n), sin.map(c => 'sin ' + (c === 'agua' ? 'agua' : L.OBJ[c].n.toLowerCase()))).join(', ') + (reconocidas.tipo ? '' : '. No reconocí el lugar en tu frase, así que usé el elegido abajo');
+    S.mapa = m; S.grupo.forEach(p => pon({ ref: p.id, bando: 'pj' }, false)); antes.forEach(f => { if (quien(f)) pon(f, f.bando === 'en'); });
+    sel = otra = null;
+  }
+
+  // ---- Dibujo del mapa: el suelo pintado se guarda y solo se redibujan las fichas
+  const lugar = new Map(); let cuadro = 0;
+  function dibuja(cv, mesa) {
+    const m = S.mapa; if (!m || !cv || !cv.clientWidth) return;
+    const dpr = Math.min(3, devicePixelRatio || 1), W = cv.clientWidth;
+    if (!mesa) cv.style.height = Math.round(Math.min(W, 620) / m.w * m.h) + 'px';
+    const H = cv.clientHeight, s = Math.min(W / m.w, H / m.h), ox = (W - s * m.w) / 2, oy = (H - s * m.h) / 2, k = JSON.stringify([W, H, dpr, m.tipo, m.semilla, m.c, m.o]);
+    if (!dibuja[mesa] || dibuja[mesa].k !== k) dibuja[mesa] = { k, c: Arte.pintarSuelo(m, W, H, s, ox, oy, dpr) };
+    cv.width = W * dpr; cv.height = H * dpr; cv.geo = { s, ox, oy };
+    const g = cv.getContext('2d'); g.drawImage(dibuja[mesa].c, 0, 0); g.scale(dpr, dpr); g.translate(ox, oy);
+    const A = fichas().find(f => f.id === sel), B = fichas().find(f => f.id === otra), T = deTurno(); let mueve = false;
+    if (T && A === T && !otra && !pincel && !(S.combate.libre)) for (const n of L.pasos(m, T, fichas(), quien, L.restante(quien(T))).values()) if (!n.ocupada) { g.fillStyle = 'rgba(240,201,107,.24)'; g.fillRect(n.x * s + 1, n.y * s + 1, s - 2, s - 2); g.fillStyle = 'rgba(255,240,200,.9)'; g.font = `700 ${Math.max(9, s * .26)}px 'Alegreya Sans',sans-serif`; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.shadowColor = '#000'; g.shadowBlur = 3 * dpr; g.fillText(n.c, (n.x + 1) * s - 3, (n.y + 1) * s - 1); g.shadowBlur = 0; }
+    if (A && B) for (const [c, w] of [['rgba(0,0,0,.7)', 6], ['#f0c96b', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.setLineDash([9, 7]); g.beginPath(); g.moveTo((A.x + .5) * s, (A.y + .5) * s); g.lineTo((B.x + .5) * s, (B.y + .5) * s); g.stroke(); g.setLineDash([]); }
+    for (const f of fichas()) {
+      if (mesa && f.oculta) continue; const p = quien(f); if (!p) continue;
+      const u = lugar.get(f.id) || { x: f.x, y: f.y }, ax = f.x - u.x, ay = f.y - u.y; if (Math.abs(ax) + Math.abs(ay) > .02 && !quieto()) { u.x += ax * .2; u.y += ay * .2; mueve = true; } else { u.x = f.x; u.y = f.y; } lugar.set(f.id, u);
+      const cx = (u.x + .5) * s, cy = (u.y + .5) * s, q = s * .44, i = imagen(p.av ? svg(p.av) : Arte.calavera), aro = f.bando === 'en' ? ['#e0574a', '#5e100c'] : f.bando === 'pnj' ? ['#dfe3e0', '#59605f'] : ['#f3d78f', '#7d5a22'];
+      g.save(); g.globalAlpha = f.oculta ? .5 : p.fuera || (p.max && p.pv <= 0) ? .5 : 1;
+      if (f.id === sel) { g.shadowColor = '#ffd978'; g.shadowBlur = 16 * dpr; } else { g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 6 * dpr; g.shadowOffsetY = 2 * dpr; }
+      g.fillStyle = '#140d0a'; g.beginPath(); g.arc(cx, cy, q, 0, 7); g.fill(); g.shadowColor = 'transparent';
+      if (i.complete && i.naturalWidth) { g.save(); g.beginPath(); g.arc(cx, cy, q, 0, 7); g.clip(); const z = p.av ? 1.28 : 1; g.drawImage(i, cx - q * z, cy - q * (p.av ? 1.02 : 1), q * 2 * z, q * 2 * z); g.restore(); }
+      const d = g.createLinearGradient(cx - q, cy - q, cx + q, cy + q); d.addColorStop(0, aro[0]); d.addColorStop(1, aro[1]); g.strokeStyle = d; g.lineWidth = Math.max(2.5, s * .085); g.beginPath(); g.arc(cx, cy, q, 0, 7); g.stroke();
+      if (f === T) { g.strokeStyle = '#ffd978'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.arc(cx, cy, q + s * .1, 0, 7); g.stroke(); g.setLineDash([]); }
+      if (f.id === sel) { g.strokeStyle = '#fff3c9'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, q + s * .06, 0, 7); g.stroke(); }
+      if (f.num) { const a = cx + q * .7, b = cy + q * .7, z = s * .2; g.fillStyle = '#1c0705'; g.strokeStyle = '#e0574a'; g.lineWidth = 1.2; g.beginPath(); g.arc(a, b, z, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f4e6c4'; g.font = `700 ${s * .28}px 'Alegreya Sans',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f.num, a, b + s * .015); }
+      g.restore();
+    }
+    if (mueve && !cuadro) cuadro = requestAnimationFrame(() => { cuadro = 0; pinta(); });
+  }
+  function pinta() { if (S.tab === 'terreno' || jugador()) dibuja($('mapa'), false); if (!$('mesa').hidden) dibuja($('mapa2'), true); }
+  function deTurno() { const c = S.combate; if (!c || c.prep) return null; const id = c.turno !== undefined ? c.turno : (c.orden[c.i] || {}).id; return fichas().find(f => f.id === id) || null; }
+  function medida(mesa) {
+    const A = fichas().find(f => f.id === sel), B = fichas().find(f => f.id === otra);
+    if (!A) return mesa ? 'Toca una ficha y luego otra para medir, o una casilla para moverla.' : 'Toca una ficha para elegirla.';
+    if (!B) return jugador() ? `${quien(A).nombre}: toca otra ficha para medir.` : `${quien(A).nombre}: toca una casilla para mover o a otra ficha para medir.`;
+    const c = L.cobertura(S.mapa, A, B, fichas().filter(f => !(mesa && f.oculta)));
+    return `De ${quien(A).nombre} a ${quien(B).nombre}: ${L.textoDistancia(L.distancia(A, B))}, ${L.COBERTURA[c]}.`;
+  }
+  function toca(ev, cv, mesa) {
+    if (!cv.geo || !S.mapa) return; const b = cv.getBoundingClientRect(), { s, ox, oy } = cv.geo, m = S.mapa, x = Math.floor((ev.clientX - b.left - ox) / s), y = Math.floor((ev.clientY - b.top - oy) / s);
+    if (x < 0 || y < 0 || x >= m.w || y >= m.h) return;
+    const f = fichas().find(q => q.x === x && q.y === y && !(mesa && q.oculta));
+    if (pincel && !mesa) {
+      if (f) return avisa('Mueve primero la ficha que está ahí'); recuerda(); const k = L.clave(x, y); delete m.o[k];
+      const c = { pared: '#', suelo: '.', agua: '~' }[pincel] || (m.c[y][x] === '#' ? '.' : m.c[y][x]); m.c[y] = m.c[y].slice(0, x) + c + m.c[y].slice(x + 1); if (L.OBJ[pincel]) m.o[k] = pincel;
+    } else if (f) { if (sel === f.id) sel = otra = null; else if (sel) otra = f.id; else sel = f.id; }
+    else if (sel && !jugador()) {
+      const A = fichas().find(q => q.id === sel), p = quien(A), T = deTurno(), gasta = T === A && !S.combate.libre;
+      if (L.bloquea(m, x, y)) return avisa('Ahí no cabe: hay un obstáculo'); if (fichas().some(q => q.x === x && q.y === y)) return avisa('Esa casilla no está libre');
+      const d = L.pasos(m, A, fichas(), quien), n = d.get(L.clave(x, y)); let t;
+      if (gasta) {
+        const q = L.restante(p); if (!n) return avisa('No hay camino hasta ahí'); if (n.c > q) return avisa(`Cuesta ${n.c} pies y le quedan ${q}`);
+        const op = L.oportunidad(A, L.ruta(d, x, y, A), fichas(), quien).filter(e => !(mesa && e.oculta)); recuerda(); p.t.mov += n.c;
+        t = `${p.nombre} gastó ${n.c} pies; le quedan ${L.restante(p)}.` + (op.length ? ` Ataque de oportunidad posible: ${op.map(e => quien(e).nombre).join(', ')}.` : '');
+      } else { recuerda(); t = `${p.nombre} se movió ${L.textoDistancia(L.distancia(A, { x, y }))}.`; }
+      A.x = x; A.y = y; otra = null; if (mesa && !gasta) sel = null; guarda(); if (!mesa) ver(); pinta(); $(mesa ? 'medida2' : 'medida').textContent = t; return;
+    }
+    guarda(); if (mesa) $('medida2').textContent = medida(true); else ver(); pinta();
+  }
+
+  // ---- Vistas
+  const btn = (a, t, o = {}) => `<button data-a="${a}"${o.v !== undefined ? ` data-v="${esc(o.v)}"` : ''}${o.id ? ` data-id="${esc(o.id)}"` : ''}${o.on !== undefined ? ` aria-pressed="${!!o.on}"` : ''}${o.c ? ` class="${o.c}"` : ''}${o.l ? ` aria-label="${esc(o.l)}"` : ''}${o.off ? ' disabled' : ''}>${esc(t)}</button>`;
+  const borra = (a, id, t) => btn(a, seguro === a + id ? 'Toca otra vez para quitar' : t, { id, c: seguro === a + id ? 'mal' : '' });
+  const lista = (id, obj, v) => `<select id="${id}">${Object.entries(obj).map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const barra = (p, id) => `<div class="vida" data-pv="${esc(id)}" data-n="${p.pv}" style="--v:${Math.round(p.pv / p.max * 100)}%"><i></i><span class="pv">${p.pv}<small> / ${p.max}</small></span></div>`, vida = (p, id) => `${barra(p, id)}<div class="cuatro">${btn('pv', '−5', { v: -5, id, l: 'Quitar 5 de vida' })}${btn('pv', '−1', { v: -1, id, l: 'Quitar 1 de vida' })}${btn('pv', '+1', { v: 1, id, l: 'Sumar 1 de vida' })}${btn('pv', '+5', { v: 5, id, l: 'Sumar 5 de vida' })}</div>`;
+  const estados = (p, id) => `<details${abiertos.has('e' + id) ? ' open' : ''} data-d="e${id}"><summary>Estados${p.est.length ? ': ' + esc(p.est.join(', ')) : ''}</summary><div class="fila">${Object.keys(D.ESTADOS).map(e => btn('estado', e, { v: e, id, on: p.est.includes(e) })).join('')}${btn('cans', 'Cansancio ' + (p.cans || 0), { id, on: !!p.cans })}</div></details>${efectos(p)}`;
+  const efectos = p => p.est.map(e => `<p class="tenue"><b>${esc(e)}.</b> ${esc(D.ESTADOS[e] || '')}</p>`).join('') + (p.cans ? `<p class="tenue"><b>Cansancio ${p.cans}.</b> Resta ${p.cans * 2} a sus tiradas de d20 y ${p.cans * 5} pies a su velocidad.</p>` : '');
+  const muerte = (p, id) => p.pv > 0 || !p.muerte ? '' : `<div class="muerte"><p><b>Salvaciones contra muerte.</b> 1d20 al empezar su turno: 10 o más es éxito. Un 1 son dos fallos; un 20 lo levanta con 1 de vida.</p><div class="fila">${btn('muerte', `Éxito ${p.muerte.e}/3`, { v: 'e', id, off: p.muerte.e > 2 })}${btn('muerte', `Fallo ${p.muerte.f}/3`, { v: 'f', id, off: p.muerte.f > 2 })}</div></div>`;
+  const gemas = (p, id) => { const t = p.t || { acc: true, adi: true, rea: true }, no = L.inactivo(p), q = L.restante(p), v = L.velocidad(p) + ((p.t || {}).extra || 0), g = (k, n) => { const on = t[k] && !no; return id ? `<button data-a="gasta" data-v="${k}" data-id="${esc(id)}" class="gema ${k}" aria-pressed="${on}">${n}<small>${on ? 'disponible' : no ? 'no puede' : 'gastada'}</small></button>` : `<div class="gema ${k}${on ? ' on' : ''}">${n}<small>${on ? 'disponible' : no ? 'no puede' : 'gastada'}</small></div>`; };
+    return `<div class="gemas">${g('acc', 'Acción')}${g('adi', 'Adicional')}${g('rea', 'Reacción')}</div><div class="vida pasos" style="--v:${v ? Math.round(q / v * 100) : 0}%"><i></i><span class="pv">${q}<small> de ${v} pies</small></span></div>`; };
+  const claseDe = p => L.claseDe(D, p);
+  const rasgos = p => { const c = claseDe(p), n = p.nivel || 1; return (c ? c[2].filter(r => r[0] <= n).map(r => ({ n: r[1], c: r[2], t: r[3] + (r[4] ? ' ' + r[4](n) : '') })) : []).concat(p.mias || []); };
+  const ayuda = p => `<details data-d="ayuda"${abiertos.has('ayuda') ? ' open' : ''}><summary>¿Qué se puede hacer en un turno?</summary><p>Una acción, movimiento y, si algo te lo da, una acción adicional. La reacción se usa fuera de tu turno.</p>${D.ACCIONES.map(([n, t]) => `<p><b>${n}.</b> ${esc(t)}</p>`).join('')}</details>`;
+  const nombreDe = id => { const f = fichas().find(q => q.id === id); return f ? quien(f).nombre : ''; };
+  function turno() {
+    const c = S.combate; if (!c) return `<div class="fila">${btn('prepara', 'Empezar combate')}</div>`;
+    if (c.prep) return `<section class="franja"><h2>Iniciativa</h2><p class="tenue">Cada jugador tira 1d20 más su Destreza. A los enemigos ya les tiré 1d20; súmales lo suyo.</p>${fichas().map(f => `<div class="fila"><label class="crece" for="i-${f.id}">${esc(quien(f).nombre)}</label><input class="corto" id="i-${f.id}" data-ini="${f.id}" type="number" inputmode="numeric" value="${esc(c.ini[f.id] ?? '')}"></div>`).join('')}<div class="fila">${btn('comenzar', 'Comenzar', { c: 'fuerte' })}${btn('fin', 'Cancelar')}</div></section>`;
+    const f = deTurno(), p = f && quien(f); if (!p) return `<div class="fila">${btn('siguiente', 'Siguiente turno', { c: 'fuerte' })}${btn('fin', 'Terminar combate')}</div>`;
+    return `<section class="franja turno"><p class="tenue">Ronda ${c.ronda}</p><h2>¿Qué hace ${esc(p.nombre)}?</h2>${gemas(p, f.id)}<div class="fila">${btn('correr', 'Correr', { id: f.id })}${btn('destraba', p.t && p.t.des ? 'Destrabado' : 'Destrabarse', { id: f.id, off: p.t && p.t.des })}${p.est && p.est.includes('Derribado') ? btn('pie', 'Levantarse', { id: f.id }) : ''}${btn('libre', 'Mover sin gastar', { on: !!c.libre })}</div>${btn('siguiente', 'Siguiente turno', { c: 'fuerte ancho' })}
+      <p class="orden">${c.orden.map((o, i) => { const n = nombreDe(o.id); return n && (i === c.i ? `<b>${esc(n)}</b>` : esc(n)); }).filter(Boolean).join(' · ')}</p>${ayuda(p)}${btn('fin', 'Terminar combate')}</section>`;
+  }
+  const campos = (p, l, id) => l.map(([k, t, y]) => `<div><label for="c-${k}">${t}</label><input id="c-${k}" data-c="${k}" data-id="${esc(id)}" type="${y}" ${y === 'number' ? `min="${k === 'vel' ? 0 : 1}" max="999" inputmode="numeric"` : 'maxlength="40"'} value="${esc(p[k] ?? (k === 'nivel' ? 1 : ''))}"></div>`).join('');
+  const piezas = (p, a) => `${btn(a, D.RAZA[p.av.raza].n, { v: 'raza', l: 'Cambiar raza' })}${btn(a, 'Tono de piel', { v: 'piel' })}${btn(a, 'Pelo: ' + D.PELO[p.av.pelo], { v: 'pelo' })}${btn(a, 'Color de pelo', { v: 'color' })}${btn(a, 'Cabeza: ' + D.TOCADO[p.av.tocado], { v: 'tocado' })}${btn(a, 'Color de ropa', { v: 'ropa' })}${btn(a, 'Arma: ' + D.ARMA[p.av.arma], { v: 'arma' })}${btn(a, p.av.barba ? 'Con barba' : 'Sin barba', { v: 'barba' })}`;
+  const abiertos = new Set();
+  const V = {
+    terreno() {
+      const m = S.mapa, A = fichas().find(f => f.id === sel), p = A && quien(A);
+      return `<h1>Campo de batalla</h1><div class="dos"><div><form id="f"><label for="frase">Descríbelo como en tu historia</label><div class="fila"><input id="frase" class="crece" maxlength="160" autocomplete="off" value="${esc(S.frase)}"><button class="fuerte">Crear terreno</button></div></form>
+      <p class="tenue">${m.leido ? 'Entendí: ' + esc(m.leido) + '.' : ''}</p><div class="marco"><canvas id="mapa" role="img" aria-label="Mapa de ${esc(m.nombre)}"></canvas></div><p class="medida" id="medida" role="status">${esc(medida())}</p>
+      <div class="fila">${btn('mesa', 'Poner en la mesa', { c: 'fuerte' })}${S.abierta ? btn('mostrar', S.combate && !S.combate.prep ? 'Lo ven por el combate' : S.mostrar ? 'Los jugadores lo ven' : 'Enseñar a jugadores', { on: S.mostrar || !!(S.combate && !S.combate.prep), off: !!(S.combate && !S.combate.prep) }) : ''}${btn('enemigo', 'Añadir enemigo')}${btn('deshacer', 'Deshacer', { off: !atras.length })}</div>
+      ${turno()}${p ? `<div class="franja"><h3>${esc(p.nombre)}</h3>${p.max ? `<p class="tenue">${salud(p)}</p>${A.bando === 'en' ? `<div class="piezas">${campos(p, [['nombre', 'Nombre', 'text'], ['max', 'Vida máxima', 'number'], ['ca', 'Armadura (CA)', 'number'], ['vel', 'Velocidad (pies)', 'number']], A.id)}</div>` : ''}${vida(p, A.bando === 'pj' ? p.id : A.id)}${A.bando === 'pj' ? muerte(p, p.id) : ''}${estados(p, A.bando === 'pj' ? p.id : A.id)}` : `<p>${esc(p.quiere)}</p>`}<div class="fila">${btn('ocultar', A.oculta ? 'Mostrar en la mesa' : 'Ocultar en la mesa', { id: A.id })}${btn('quitar', 'Quitar del mapa', { id: A.id })}</div></div>` : ''}</div>
+      <div><section class="perg"><h2>Para leer en voz alta</h2><p class="lee">${esc(m.desc)}</p>${btn('desc', 'Otra descripción')}</section>
+      <h2>Ajustar</h2><div class="fila">${Object.entries(L.TIPOS).map(([k, t]) => btn('tipo', t.n, { v: k, on: S.tipo === k })).join('')}</div><div class="fila"><div class="crece"><label for="tam">Tamaño</label>${lista('tam', { chico: 'Chico', medio: 'Mediano', grande: 'Grande' }, S.tam)}</div><div class="crece"><label for="cob">Dónde cubrirse</label>${lista('cob', { poca: 'Poco', media: 'Normal', mucha: 'Mucho' }, S.cob)}</div></div>${btn('otro', 'Otro parecido')}
+      <details data-d="ret"${abiertos.has('ret') ? ' open' : ''}><summary>Retocar casillas</summary><p class="tenue">Elige una pieza y toca el mapa.</p><div class="fila">${[['pared', 'Pared'], ['suelo', 'Suelo'], ['agua', 'Agua']].concat(Object.entries(L.OBJ).map(([k, o]) => [k, o.n])).map(([k, t]) => btn('pincel', t, { v: k, on: pincel === k })).join('')}</div></details>
+      <h2>Terrenos guardados</h2><div class="fila">${btn('guardar', 'Guardar este terreno')}</div>${S.mapas.length ? S.mapas.map(x => `<div class="fila"><span class="crece">${esc(x.nombre)}</span>${btn('abrir', 'Abrir', { id: x.id })}${borra('borraMapa', x.id, 'Quitar')}</div>`).join('') : '<p class="tenue">Prepara aquí los combates antes de la sesión.</p>'}</div></div>`;
+    },
+    grupo() {
+      return `<h1>La compañía</h1>${campana()}${mesaAbierta()}${subirNivel()}${S.grupo.map(p => `<article class="pj"><div class="cara">${svg(p.av)}</div><div><h3>${esc(p.nombre)}</h3><p class="tenue">${esc((D.RAZA[p.av.raza] || {}).n)}, ${esc(p.clase)} de nivel ${p.nivel || 1}, ${salud(p)}.</p></div><div class="ca"><b>${p.ca}</b><span>CA</span></div><div style="grid-column:1/-1">${vida(p, p.id)}${muerte(p, p.id)}${estados(p, p.id)}${btn('editar', editando === p.id ? 'Listo' : 'Editar personaje', { id: p.id })}
+      ${editando === p.id ? `<div class="piezas">${campos(p, [['nombre', 'Nombre', 'text'], ['clase', 'Clase', 'text'], ['nivel', 'Nivel', 'number'], ['max', 'Vida máxima', 'number'], ['ca', 'Armadura (CA)', 'number'], ['vel', 'Velocidad (pies)', 'number']], p.id)}</div><p class="tenue">Toca una pieza para cambiarla.</p><div class="piezas">${piezas(p, 'pieza')}</div>${borra('borraPJ', p.id, 'Quitar del grupo')}` : ''}</div></article>`).join('')}
+      <div class="fila">${btn('nuevoPJ', 'Añadir personaje')}${btn('descanso', 'Curar a todos')}${btn('subir', 'Subir de nivel', { off: !S.grupo.some(p => (p.nivel || 1) < 20) })}</div>
+      <details data-d="resp"${abiertos.has('resp') ? ' open' : ''}><summary>Respaldo</summary><p>Todo se guarda solo en este celular. Copia el código de esta campaña para no perderla o para pasarla a otro.</p><div class="fila">${btn('copiar', 'Copiar respaldo')}</div><label for="cod">Pega aquí un respaldo</label><textarea id="cod" rows="3"></textarea><div class="fila">${btn('cargar', seguro === 'cargar' ? 'Toca otra vez: reemplaza todo' : 'Cargar respaldo')}</div></details><details><summary>Reglas y licencia</summary><p>Turnos, condiciones, movimiento y cobertura siguen el SRD 5.2.1, resumidos en español. El SRD no dice cómo calcular la cobertura en cuadrícula: la app la estima y el DM decide.</p><p lang="en">This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p></details>${btn('salirRol', 'Cambiar a jugador')}${sinGuardar ? '<p class="mal">Este navegador no deja guardar. Copia el respaldo antes de cerrar.</p>' : ''}`;
+    },
+    pnj() {
+      const N = { haciendo: 'Al llegar ustedes', quiere: 'Quiere', oculta: 'Oculta', voz: 'Cómo habla', reaccion: 'Con el grupo', frase: 'Dice' };
+      return `<h1>Gente del mundo</h1><div class="fila">${btn('nuevoPNJ', 'Crear PNJ', { c: 'fuerte' })}</div>${S.pnj.length ? '' : '<p>Cada uno llega con algo que hacer, algo que quiere y algo que oculta. Si ya hay otros, puede conocerlos.</p>'}${S.pnj.map(p => `<article class="pj"><div class="cara">${svg(p.av)}</div><div><h3>${esc(p.nombre)}</h3><p class="tenue">${esc(D.RAZA[p.raza][p.genero === 'm' ? 'n' : 'f'])}, ${esc(p.oficio)}. ${D.ACTITUD[p.actitud]}.</p></div><div style="grid-column:1/-1"><dl>${L.CAMPOS.map(k => `<div><dt>${N[k]}</dt><dd><span>${esc(p[k])}</span>${btn('campo', 'Otra', { v: k, id: p.id, l: 'Cambiar: ' + N[k] })}</dd></div>`).join('')}${p.conoce ? `<div><dt>Vínculo</dt><dd>${esc(p.conoce)}</dd></div>` : ''}${p.memoria.length ? `<div><dt>Recuerda</dt><dd><span>${p.memoria.slice(0, 4).map(x => `${esc(x.t)} <b>${esc(x.luego)}</b>`).join('<br>')}</span>${btn('olvida', 'Deshacer', { id: p.id, l: 'Quitar el último recuerdo' })}</dd></div>` : ''}</dl>
+      <p class="tenue">¿Qué recibió del grupo?</p><div class="fila">${D.MEMORIA.map(x => btn('memoria', x.b, { v: x.id, id: p.id })).join('')}</div><div class="fila">${S.abierta ? btn('cara', S.cara === p.id ? 'Los jugadores ven su cara' : 'Mostrar su cara', { id: p.id, on: S.cara === p.id }) : ''}${btn('pnjMapa', fichas().some(f => f.ref === p.id) ? 'Ya está en el mapa' : 'Poner en el mapa', { id: p.id, off: fichas().some(f => f.ref === p.id) })}${borra('borraPNJ', p.id, 'Quitar PNJ')}</div></div></article>`).join('')}`;
+    },
+    improvisar() {
+      return `<h1>El destino decide</h1><div class="cats">${Object.entries(D.IMPRO_N).map(([k, t]) => btn('cat', t, { v: k, on: S.cat === k && S.ops.length > 0 })).join('')}</div>${S.ops.length ? S.ops.map((o, i) => `<div class="op perg"><p>${esc(o.t)}</p><div>${btn('usar', o.usada ? 'Usada' : 'Usar esta', { v: i, off: o.usada })}</div></div>`).join('') + `<div class="fila">${btn('cat', 'Otras tres', { v: S.cat, c: 'fuerte' })}</div>` : `<p style="margin-top:16px">Toca lo que necesitas y salen tres opciones con tus PNJ y el terreno abierto.</p>`}
+      ${S.usados.length ? `<h2>Lo que ya usaste</h2>${S.usados.slice().reverse().slice(0, 12).map(u => `<p>${esc(u.t)}</p>`).join('')}` : ''}`;
+    }
+  };
+  function mesaAbierta() {
+    if (Red.enArtifact()) return '<p class="tenue">En esta copia los celulares todavía no se conectan entre sí. Pon el tuyo en la mesa desde Terreno.</p>';
+    if (!S.abierta) return `<div class="franja"><p>Abre la mesa para que cada jugador vea el mapa y su turno en su celular.</p>${btn('abrirMesa', 'Abrir la mesa', { c: 'fuerte' })}</div>`;
+    const n = gente.map(id => (S.grupo.find(p => p.id === id) || {}).nombre || 'alguien sin elegir personaje');
+    return `<div class="franja"><p class="tenue">Código de la mesa</p><p class="codigo">${esc(S.codigo)}</p><p id="red" role="status">${{ listo: n.length ? 'En la mesa: ' + esc(n.join(', ')) + '.' : 'Lista. Esperando jugadores.', conectando: 'Abriendo la mesa…', error: 'Sin conexión. Reintentando…' }[estadoRed] || ''}</p>${btn('cerrarMesa', 'Cerrar la mesa')}</div>`;
+  }
+  // ---- Campañas. La activa vive en LLAVE; las pausadas, cada una en su propia llave.
+  const pausadas = () => { const l = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PC)) { const o = JSON.parse(localStorage.getItem(k)); if (valido(o)) l.push(o); } } } catch (e) { } return l.sort((a, b) => String(b.vista || '').localeCompare(String(a.vista || ''))); };
+  const gentio = o => o.grupo.map(p => `${p.nombre} (nivel ${p.nivel || 1})`).join(', ') || 'Sin personajes';
+  const fecha = f => { const d = new Date(f); return isNaN(d) ? '' : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }); };
+  let cerrando = false, subiendo = null;
+  function campana() {
+    if (cerrando) return `<section class="franja"><h2>Terminar la sesión ${S.sesion}</h2><label for="nota">¿En qué se quedaron?</label><textarea id="nota" rows="4" maxlength="1200" placeholder="Salieron de la cueva sin saber quién cerró la entrada…">${esc(S.notaB)}</textarea><p class="tenue">Solo la ves tú. Aparece al abrir la próxima sesión.</p><div class="fila">${btn('terminarYa', 'Guardar y terminar', { c: 'fuerte' })}${btn('terminarNo', 'Seguir jugando')}</div></section>`;
+    return `<div class="franja"><p class="tenue">Sesión ${S.sesion}</p><h3>${esc(S.titulo)}</h3><div class="fila">${btn('terminar', 'Terminar la sesión')}${btn('campanas', 'Mis campañas')}</div></div>`;
+  }
+  function inicio() {
+    const l = pausadas(), n = S.notas[S.notas.length - 1], viejas = S.notas.slice(0, -1).reverse(), nota = x => `<p class="tenue">Sesión ${x.s}${fecha(x.f) ? ', ' + fecha(x.f) : ''}</p><p class="lee">${esc(x.t)}</p>`;
+    return `<h1>${esc(S.titulo)}</h1><p>${esc(gentio(S))}.</p>${n ? `<section class="perg"><h2>La última vez</h2>${nota(n)}</section>` : ''}${btn('seguir', `Jugar la sesión ${S.sesion}`, { c: 'fuerte ancho' })}
+      ${viejas.length ? `<details data-d="notas"${abiertos.has('notas') ? ' open' : ''}><summary>Sesiones anteriores</summary>${viejas.map(nota).join('')}</details>` : ''}
+      <label for="titulo">Nombre de esta campaña</label><input id="titulo" maxlength="60" value="${esc(S.titulo)}">
+      <h2>Otras campañas</h2>${l.length ? l.map(o => `<article class="franja"><h3>${esc(o.titulo || 'Sin nombre')}</h3><p class="tenue">Sesión ${esc(o.sesion || 1)}. ${esc(gentio(o))}.</p><div class="fila">${btn('retomar', 'Retomar', { id: o.id })}${borra('borraCam', o.id, 'Borrar')}</div></article>`).join('') : '<p class="tenue">Aquí quedan en pausa las que no estés jugando.</p>'}
+      <h2>Empezar otra</h2><label for="nueva">Nombre</label><input id="nueva" maxlength="60" placeholder="La corona de ceniza"><div class="fila">${btn('nuevaCam', 'Con personajes nuevos', { v: 'nuevos' })}${btn('nuevaCam', 'Con los mismos personajes', { v: 'mismos' })}</div><p class="tenue">La campaña de ahora queda en pausa, tal como está.</p>${btn('salirRol', 'Cambiar a jugador')}`;
+  }
+  // Guarda la actual en pausa y abre otra. Si no cabe, no cambia nada.
+  function cambiaCampana(o, llave) {
+    const vieja = JSON.stringify(Object.assign({}, S, { abierta: false, codigo: null, vista: new Date().toISOString(), pausa: true })), idV = S.id;
+    try { localStorage.setItem(PC + idV, vieja); localStorage.setItem(LLAVE, JSON.stringify(o)); } catch (e) { try { localStorage.removeItem(PC + idV); } catch (e2) { } avisa('No hay espacio para otra campaña. Borra alguna'); return false; }
+    if (llave) localStorage.removeItem(llave); S = Object.assign(inicial(), o); S.abierta = false; S.codigo = null; limpia(); if (!S.mapa) generar(true);
+    atras = []; sel = otra = editando = seguro = subiendo = null; cerrando = false; vidas.clear(); abreRed(); scrollTo(0, 0);
+  }
+  function subirNivel() {
+    if (!subiendo) return '';
+    return `<section class="franja turno"><h2>Subir de nivel</h2><p>Tú decides cuándo. Quita a quien no suba esta vez.</p>${S.grupo.filter(p => subiendo[p.id]).map(p => { const q = subiendo[p.id], v = L.vidaNivel(D, p); return `<div class="sube">${btn('subeA', `${p.nombre}: ${p.nivel || 1} → ${(p.nivel || 1) + 1}`, { id: p.id, on: q.on })}<label for="sv-${p.id}">Vida que gana</label><input class="corto" id="sv-${p.id}" data-sube="${p.id}" type="number" inputmode="numeric" min="1" max="99" value="${esc(q.vida)}"${q.on ? '' : ' disabled'}></div>${v.con ? '' : `<p class="tenue">${esc(p.nombre)} no ha llenado su Constitución; usé 10.</p>`}${v.clase ? '' : `<p class="tenue">No reconozco la clase de ${esc(p.nombre)}; revisa su vida.</p>`}`; }).join('')}
+      <p class="tenue">Puse la vida fija de las reglas. Si prefieren tirar el dado, escribe lo que salga más su Constitución.</p><div class="fila">${btn('subeYa', 'Subir', { c: 'fuerte', off: !Object.values(subiendo).some(q => q.on) })}${btn('subeNo', 'Cancelar')}</div></section>`;
+  }
+  // Lo que ve el jugador al subir
+  const pendiente = yo => { const u = yo && yo.subio; if (!u || u.a > (yo.nivel || 1)) return null; const v = (modo.visto || {})[yo.id], de = Math.min(Math.max(v ?? u.de, 1), yo.nivel); return de < yo.nivel ? { de, a: yo.nivel, vida: u.vida } : null; };
+  function subiste(yo) {
+    const u = pendiente(yo); if (!u) return ''; const n = L.novedades(D, yo, u.de, u.a);
+    return `<section class="perg"><h2>Subiste a nivel ${u.a}</h2><p><b>Vida:</b> ahora tienes ${yo.max} como máximo.</p>${n.gana.map(x => `<p><b>${esc(x.n)}.</b> ${esc(x.t)}</p>`).join('')}${n.elige.length ? `<h3>Te toca elegir</h3><ul>${n.elige.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<p>Cámbialo también en tu hoja de papel.</p><div class="fila">${btn('entendido', 'Entendido')}${btn('miHoja', 'Editar mi hoja')}</div></section>`;
+  }
+  function portada() {
+    return `<div class="portada"><h1>Mesa de bolsillo</h1><p>¿Quién eres esta noche?</p>${btn('soyDM', 'Dungeon Master', { c: 'fuerte ancho' })}<p class="tenue">Preparas terrenos, llevas los turnos y guardas los secretos.</p>
+      <form id="unirse"><label for="cod-mesa">Jugador: código de tu DM</label><div class="fila"><input id="cod-mesa" class="crece" maxlength="8" autocomplete="off" autocapitalize="characters" value="${esc(modo.cod)}"><button class="fuerte">Unirme</button></div></form><p class="tenue">Ves el mapa, tu vida y lo que te queda en el turno.</p>${Red.enArtifact() ? '<p class="mal">En esta copia los jugadores todavía no se pueden unir.</p>' : ''}${btn('ejemplo', 'Ver cómo lo ve un jugador')}</div>`;
+  }
+  const brasas = '<div class="brasas" aria-hidden="true">' + '<i></i>'.repeat(9) + '</div>';
+  const heroe = (av, nombre, sub, cl = '') => `<header class="heroe ${cl}">${svg(av)}${brasas}<div><h1>${esc(nombre)}</h1>${sub ? `<p>${sub}</p>` : ''}</div></header>`;
+  let borrador = null, tirada = '';
+  const PT = { yo: ['Personaje', 'pnj'], hago: ['Habilidades', 'grupo'], mapa: ['Mapa', 'terreno'] }; let pt = 'yo';
+  const P = {
+    yo(yo, c, T) {
+      const cara = !c && S.cara, rol = D.ROL.filter(([k]) => yo.rol && yo.rol[k]);
+      return `${cara ? heroe(cara.av, cara.nombre, 'Está frente a ustedes', 'otro') : heroe(yo.av, yo.nombre, `${esc((D.RAZA[yo.av.raza] || {}).n)}, ${esc(yo.clase)} de nivel ${yo.nivel || 1}`)}
+      <div class="datos"><div class="crece">${barra(yo, yo.id)}<p class="tenue">${esc(yo.nombre)}: ${salud(yo)}</p></div><div class="ca"><b>${esc(yo.ca)}</b><span>CA</span></div></div>
+      ${yo.pv <= 0 && yo.muerte ? `<p><b>Salvaciones contra muerte:</b> ${yo.muerte.e} éxitos, ${yo.muerte.f} fallos.</p>` : ''}${efectos(yo)}
+      ${subiste(yo)}<section class="perg"><h2>Métete en el papel</h2>${rol.length ? `<dl>${rol.map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(yo.rol[k])}</dd></div>`).join('')}</dl>` : '<p>Escribe qué quiere y qué teme tu personaje. Te ayuda a decidir qué haría, aunque no te convenga.</p>'}${btn('miHoja', rol.length ? 'Editar mi hoja' : 'Llenar mi hoja')}</section>
+      <h2>Tu compañía</h2><div class="amigos">${S.grupo.filter(p => p !== yo).map(p => `<div>${svg(p.av)}<b>${esc(p.nombre)}</b><span>${salud(p)}</span></div>`).join('')}</div><div class="fila">${btn('soyPJ', 'Cambiar personaje')}${btn('salirRol', 'Salir de la mesa')}</div>`;
+    },
+    hago(yo) {
+      const l = rasgos(yo);
+      return `<h1>Qué sé hacer</h1><p>Cuenta primero qué intentas. Si el DM pide tirada, toca aquí y tira tu dado.</p><p class="tirada" role="status">${tirada ? esc(tirada) : 'Toca una característica o habilidad.'}</p>
+      <div class="seis">${Object.entries(D.CAR).map(([k, [n]]) => { const v = L.modCar((yo.car || {})[k]); return `<button data-a="tiro" data-v="${k}"><b>${L.signo(v)}</b>${n}</button>`; }).join('')}</div>
+      <details data-d="hab"${abiertos.has('hab') ? ' open' : ''}><summary>Habilidades: ¿qué intentas?</summary>${D.HAB.map(h => `<button class="hab${(yo.hab || []).includes(h[0]) ? ' sabe' : ''}" data-a="tiro" data-v="${h[0]}"><b>${L.signo(L.bonoHab(yo, h))}</b><span>${h[1]}<small>${h[3]}</small></span></button>`).join('')}</details>
+      ${Object.entries(D.CUESTA).map(([k, t]) => { const x = l.filter(r => r.c === k); return x.length ? `<h2>${t}</h2>${x.map(r => `<article class="carta ${k}"><h3>${esc(r.n)}</h3><p>${esc(r.t)}</p></article>`).join('')}` : ''; }).join('')}
+      ${claseDe(yo) ? '' : '<p class="tenue">De tu clase aún no tengo los rasgos. Añádelos en tu hoja, en Mis habilidades.</p>'}${btn('miHoja', 'Editar mi hoja')}${ayuda(yo)}`;
+    },
+    mapa() { return S.mapa ? `<h1>El lugar</h1><div class="marco"><canvas id="mapa" role="img" aria-label="Mapa del combate"></canvas></div><p class="medida" id="medida" role="status">${esc(medida())}</p>` : '<h1>El lugar</h1><p class="lee">Todavía no hay mapa. Escucha al DM e imagínalo: aparecerá cuando haga falta.</p>'; }
+  };
+  function hoja() {
+    const b = borrador, t = (k, n, v, m) => `<div><label for="h-${k}">${n}</label><input id="h-${k}" data-h="${k}" value="${esc(v)}" maxlength="${m || 40}"></div>`, z = (k, n, v, a, c) => `<div><label for="h-${k}">${n}</label><input id="h-${k}" data-h="${k}" type="number" inputmode="numeric" min="${a}" max="${c}" value="${esc(v)}"></div>`;
+    return `<h1>Mi hoja</h1><div class="centro">${svg(b.av)}</div><div class="piezas">${piezas(b, 'miPieza')}</div><div class="piezas">${t('nombre', 'Nombre', b.nombre)}${t('clase', 'Clase', b.clase)}${z('ca', 'Armadura (CA)', b.ca, 1, 40)}</div><p class="tenue">Eres de nivel ${b.nivel || 1}. El nivel y la vida los cambia el DM.</p>
+    <h2>Quién soy</h2>${D.ROL.map(([k, n, e]) => `<label for="h-rol-${k}">${n}</label><input id="h-rol-${k}" data-h="rol.${k}" maxlength="120" placeholder="${esc(e)}" value="${esc((b.rol || {})[k] || '')}">`).join('')}
+    <h2>Características</h2><p class="tenue">Copia el número grande de tu hoja de papel, no el modificador.</p><div class="tres">${Object.entries(D.CAR).map(([k, [n]]) => z('car.' + k, n, (b.car || {})[k] || 10, 1, 30)).join('')}</div>
+    <h2>En qué soy bueno</h2><p class="tenue">Un toque: competente. Dos: pericia, cuenta doble.</p><div class="fila">${D.HAB.map(h => btn('competente', h[1] + ((b.exp || []).includes(h[0]) ? ' ×2' : ''), { v: h[0], on: (b.hab || []).includes(h[0]) })).join('')}</div>
+    <h2>Mis habilidades</h2><p class="tenue">Ataques, conjuros o rasgos que quieras tener a la mano.</p>${(b.mias || []).map((x, i) => `<div class="franja"><label for="m-n-${i}">Nombre</label><input id="m-n-${i}" data-h="mias.${i}.n" maxlength="40" value="${esc(x.n)}"><label for="m-t-${i}">Qué hace y qué tiro</label><textarea id="m-t-${i}" data-h="mias.${i}.t" rows="2" maxlength="240">${esc(x.t)}</textarea><label for="m-c-${i}">Qué gasta</label><select id="m-c-${i}" data-h="mias.${i}.c">${Object.entries(D.CUESTA).map(([k, n]) => `<option value="${k}"${k === x.c ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="fila">${btn('quitaMia', 'Quitar', { v: i })}</div></div>`).join('')}${btn('nuevaMia', 'Añadir habilidad')}
+    <div class="fila">${btn('guardaHoja', 'Guardar mi hoja', { c: 'fuerte' })}${btn('dejaHoja', 'Cancelar')}</div>`;
+  }
+  function mesaJugador() {
+    const est = { listo: '', conectando: 'Conectando con la mesa…', nadie: 'No encuentro esa mesa. Revisa el código o pide al DM que la abra. Reintentando…', error: 'Sin conexión. Reintentando…' }[estadoRed], salir = btn('salirRol', 'Salir de la mesa');
+    if (!vista) return `<div class="portada"><h1>Mesa ${esc(modo.cod)}</h1><p role="status">${est || 'Esperando al DM…'}</p>${salir}</div>`;
+    const yo = S.grupo.find(p => p.id === modo.pj), c = S.combate, T = deTurno(), mio = T && yo && T.ref === yo.id;
+    if (!yo) return `<h1>¿Quién eres?</h1>${S.grupo.map(p => `<article class="pj"><div class="cara">${svg(p.av)}</div><div><h3>${esc(p.nombre)}</h3><p class="tenue">${esc(p.clase)}</p></div>${btn('soyPJ', 'Soy yo', { id: p.id, c: 'fuerte' })}</article>`).join('')}${salir}`;
+    if (borrador) return hoja();
+    return `${est ? `<p class="mal" role="status">${est}</p>` : ''}${c ? `<section class="franja turno${mio ? ' mio' : ''}"><h2>${mio ? `¿Qué hace ${esc(yo.nombre)}?` : T ? 'Turno de ' + esc(quien(T).nombre) : 'El DM tiene la palabra'}</h2>${mio ? '<p>Cuéntalo en voz alta. El DM va marcando lo que gastas.</p>' : ''}${mio ? gemas(yo) : `<p class="tenue">${(yo.t || {}).rea && !L.inactivo(yo) ? 'Tienes tu reacción disponible.' : 'Ya usaste tu reacción.'}</p>`}</section>` : ''}${P[pt](yo, c, T)}`;
+  }
+  const TABS = { terreno: 'Terreno', grupo: 'Grupo', pnj: 'PNJ', improvisar: 'Improvisar' };
+  function ver() {
+    document.body.classList.toggle('sin', modo.rol !== 'dm'); const conNav = modo.rol === 'dm' || (jugador() && vista && !borrador && S.grupo.some(p => p.id === modo.pj)); $('nav').hidden = !conNav; $('nav').style.setProperty('--n', jugador() ? 3 : 4);
+    if (modo.rol !== 'dm') { const f = document.activeElement && document.activeElement.id; $('vista').innerHTML = jugador() ? mesaJugador() : portada(); if (conNav) $('nav').innerHTML = Object.entries(PT).map(([k, [t, i]]) => `<button data-a="pt" data-v="${k}"${pt === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${Arte.ICONO[i]}</svg>${t}</button>`).join(''); if (f && $(f)) $(f).focus({ preventScroll: true }); pinta(); vive(); return; }
+    if (S.pausa) { $('nav').hidden = true; document.body.classList.add('sin'); $('vista').innerHTML = inicio(); return; }
+    $('vista').innerHTML = V[S.tab](); $('nav').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-v="${k}"${S.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${Arte.ICONO[k]}</svg>${t}</button>`).join(''); pinta(); vive();
+  }
+
+  // ---- Acciones
+  const especie = () => { const n = {}; S.grupo.forEach(p => n[p.av.raza] = (n[p.av.raza] || 0) + 1); return Object.keys(n).sort((a, b) => n[b] - n[a])[0]; };
+  const conVida = id => S.grupo.find(p => p.id === id) || fichas().find(f => f.id === id), pj = id => S.pnj.find(p => p.id === id);
+  let candado = null;
+  const pantalla = async () => { try { candado = await navigator.wakeLock.request('screen'); } catch (e) { candado = null; } };
+  const doble = (k, f) => { if (seguro === k) { seguro = null; f(); } else seguro = k; };
+  const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function entra() { const v = $('vista'); if (v.animate && !quieto()) v.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
+  // Lo que cambió se nota: la vida baja a la vista y cada turno se anuncia
+  const vidas = new Map(); let turnoVisto = null, caraVista = null, fuera;
+  function anuncia(av, titulo, texto) { const e = $('anuncio'); e.innerHTML = `<div>${av ? svg(av) : Arte.calavera}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p>`; e.hidden = false; clearTimeout(fuera); if (e.animate && !quieto()) { e.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 1900); e.firstChild.animate([{ transform: 'scale(1.35)', filter: 'brightness(3)' }, { transform: 'none', filter: 'none', offset: .3 }, { transform: 'scale(1.04)' }], { duration: 1900, easing: 'ease-out' }); } fuera = setTimeout(() => e.hidden = true, 1850); }
+  function vive() {
+    document.querySelectorAll('[data-pv]').forEach(e => { const k = e.dataset.pv, n = Number(e.dataset.n), a = vidas.get(k); vidas.set(k, n); if (a === undefined || a === n) return; const x = document.createElement('b'); x.className = 'golpe' + (n > a ? ' cura' : ''); x.textContent = L.signo(n - a); e.append(x); setTimeout(() => x.remove(), 1100); if (!e.animate || quieto()) return;
+      const m = Number(e.querySelector('small').textContent.replace(/\D/g, '')) || 1; e.firstElementChild.animate([{ width: `calc(${a / m * 100}% - 4px)` }, { width: `calc(${n / m * 100}% - 4px)` }], { duration: 480, easing: 'ease-out' }); if (n < a) e.animate([0, -7, 6, -4, 2, 0].map(d => ({ transform: `translateX(${d}px)` })), 340); });
+    const f = deTurno(), k = f && S.combate.ronda + f.id; if (k !== turnoVisto) { turnoVisto = k; if (f) { const p = quien(f), yo = jugador() && f.ref === modo.pj; anuncia(p.av, yo ? 'Es tu turno' : p.nombre, yo ? `¿Qué hace ${p.nombre}?` : `Ronda ${S.combate.ronda}`); } }
+    if (jugador()) { const c = S.cara && S.cara.id; if (c !== caraVista) { caraVista = c; if (c && !borrador) { pt = 'yo'; anuncia(S.cara.av, S.cara.nombre, 'Está frente a ustedes'); ver(); } } }
+  }
+  // Aviso de nivel nuevo, una sola vez
+  let nivelVisto = null;
+  function avisaNivel() { const yo = S.grupo.find(p => p.id === modo.pj); if (!yo || !vista) return; modo.visto = modo.visto || {}; if (modo.visto[yo.id] > (yo.nivel || 1)) { modo.visto[yo.id] = yo.nivel || 1; guardaModo(); } const u = pendiente(yo), k = u && yo.id + u.a; if (k === nivelVisto) return; nivelVisto = k; if (u && !borrador) { pt = 'yo'; ver(); anuncia(yo.av, 'Nivel ' + u.a, yo.nombre + ' se hace más fuerte'); } }
+  function cambiaPieza(a, v) { const R = Object.keys(D.RAZA); if (v === 'raza') { a.raza = R[(R.indexOf(a.raza) + 1) % R.length]; a.piel = 0; } else a[v] = (a[v] + 1) % { piel: D.RAZA[a.raza].piel.length, pelo: D.PELO.length, color: D.TINTE.length, tocado: D.TOCADO.length, ropa: D.ROPA.length, arma: D.ARMA.length, barba: 2 }[v]; }
+  const d20 = () => 1 + Math.floor(Math.random() * 20), MUTA = ['tipo', 'otro', 'enemigo', 'quitar', 'ocultar', 'abrir', 'pv', 'estado', 'cans', 'muerte', 'gasta', 'correr', 'destraba', 'pie', 'siguiente', 'comenzar', 'fin', 'descanso', 'pnjMapa', 'subeYa'];
+  const usa = p => { const t = p.t, picaro = /p[ií]car/i.test(p.clase || ''), k = picaro && t.adi ? 'adi' : t.acc ? 'acc' : null; if (L.inactivo(p) || !k) { avisa(`${p.nombre} no tiene acción disponible`); return null; } t[k] = false; return k === 'adi' ? 'acción adicional' : 'acción'; };
+  const empieza = f => { const p = quien(f); L.nuevoTurno(p); S.combate.libre = false; sel = f.id; otra = null; };
+  function abreRed() { if (red) red.cierra(); red = null; estadoRed = ''; gente = [];
+    const cambia = (e, q) => { const igual = estadoRed === e && !q; estadoRed = e; if (q) gente = q; if (!igual && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) && (jugador() || S.tab === 'grupo')) ver(); };
+    if (modo.rol === 'dm' && S.abierta && !Red.enArtifact()) red = Red.anfitrion(S.codigo, () => L.vistaJugador(S), x => cambia(x.estado, x.quienes), (pj, v) => { const p = S.grupo.find(q => q.id === pj); if (!p) return; L.limpiaFicha(D, v, p); atras = atras.map(j => { const o = JSON.parse(j), q = o.grupo.find(x => x.id === pj); if (q) L.limpiaFicha(D, v, q); return JSON.stringify(o); }); guarda(); if (!(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) ver(); else pinta(); avisa(p.nombre + ' actualizó su hoja'); });
+    if (jugador() && modo.cod) red = Red.invitado(modo.cod, () => modo.pj, v => { const antes = deTurno(); vista = v; S = Object.assign(inicial(), { tab: 'jugador' }, v); const T = deTurno(), yo = fichas().find(f => f.ref === modo.pj); if (!fichas().some(f => f.id === sel)) sel = null; if (!fichas().some(f => f.id === otra)) otra = null; if (T && T === yo && (!antes || antes.id !== T.id)) { if (!borrador) pt = 'mapa'; sel = T.id; otra = null; try { navigator.vibrate && navigator.vibrate(60); } catch (e) { } } if (borrador) return pinta(); ver(); avisaNivel(); }, e => { if (borrador) estadoRed = e; else cambia(e); }); }
+  const A = {
+    pt(v) { pt = v; tirada = ''; scrollTo(0, 0); entra(); }, mostrar() { S.mostrar = !S.mostrar; }, cara(v, id) { S.cara = S.cara === id ? null : id; },
+    tiro(v) { const yo = S.grupo.find(p => p.id === modo.pj), h = D.HAB.find(x => x[0] === v), n = h ? L.bonoHab(yo, h) : L.modCar((yo.car || {})[v]); tirada = `${h ? h[1] : D.CAR[v][0]}: tira 1d20 y ${n < 0 ? 'resta ' + -n : 'suma ' + n}.`; setTimeout(() => { const e = document.querySelector('.tirada'); if (e && e.animate && !quieto()) e.animate([{ transform: 'scale(.94)', opacity: .4 }, { transform: 'none', opacity: 1 }], 260); }); },
+    miHoja() { const p = S.grupo.find(q => q.id === modo.pj); borrador = JSON.parse(JSON.stringify(Object.assign({ nivel: 1, car: {}, hab: [], exp: [], rol: {}, mias: [] }, p))); scrollTo(0, 0); }, dejaHoja() { borrador = null; scrollTo(0, 0); },
+    guardaHoja() { if (!red || !red.ficha(borrador)) { avisa('Sin conexión con el DM. Tu hoja sigue aquí; intenta de nuevo'); return false; } const p = S.grupo.find(q => q.id === modo.pj); L.limpiaFicha(D, borrador, p); borrador = null; avisa('Hoja guardada'); scrollTo(0, 0); },
+    miPieza(v) { cambiaPieza(borrador.av, v); }, competente(v) { const b = borrador; if (b.exp.includes(v)) { b.exp = b.exp.filter(x => x !== v); b.hab = b.hab.filter(x => x !== v); } else if (b.hab.includes(v)) b.exp.push(v); else b.hab.push(v); }, nuevaMia() { borrador.mias.push({ n: '', t: '', c: 'acc' }); }, quitaMia(v) { borrador.mias.splice(Number(v), 1); },
+    // Vista de jugador con el grupo de este celular, sin conexión y sin guardar nada
+    ejemplo() { ejemplo = true; modo.rol = 'jugador'; modo.pj = null; vista = L.vistaJugador(Object.assign({}, S, { mostrar: true })); S = Object.assign(inicial(), { tab: 'jugador' }, vista); estadoRed = 'listo'; red = { ficha: () => true, soy() { }, cierra() { } }; },
+    soyDM() { modo.rol = 'dm'; guardaModo(); abreRed(); }, salirRol() { ejemplo = false; modo.rol = null; guardaModo(); if (red) red.cierra(); location.reload(); return false; },
+    soyPJ(v, id) { modo.pj = id || null; pt = 'yo'; guardaModo(); if (red) red.soy(); const f = fichas().find(q => q.ref === id); if (f && deTurno() === f) sel = f.id; setTimeout(avisaNivel); },
+    entendido() { const yo = S.grupo.find(p => p.id === modo.pj); modo.visto = Object.assign({}, modo.visto, { [yo.id]: yo.nivel }); nivelVisto = null; guardaModo(); },
+    terminar() { cerrando = true; scrollTo(0, 0); }, terminarNo() { cerrando = false; },
+    terminarYa() { const t = S.notaB.trim(); if (t) S.notas.push({ s: S.sesion, f: new Date().toISOString(), t }); S.notaB = ''; S.sesion++; S.pausa = true; cerrando = false; if (S.abierta) A.cerrarMesa(); scrollTo(0, 0); },
+    campanas() { S.pausa = true; scrollTo(0, 0); }, seguir() { S.pausa = false; scrollTo(0, 0); },
+    retomar(v, id) { let o = null; try { o = JSON.parse(localStorage.getItem(PC + id)); } catch (e) { } if (!valido(o)) { avisa('No pude abrir esa campaña'); return false; } if (cambiaCampana(o, PC + id) === false) return false; S.pausa = true; },
+    borraCam(v, id) { doble('borraCam' + id, () => localStorage.removeItem(PC + id)); },
+    nuevaCam(v) { const t = $('nueva').value.trim(); if (!t) { avisa('Ponle un nombre'); $('nueva').focus(); return false; } const o = inicial(); o.titulo = t; o.tab = 'grupo'; if (v === 'mismos') o.grupo = JSON.parse(JSON.stringify(S.grupo)).map(p => Object.assign(p, { pv: p.max, est: [], cans: 0, muerte: { e: 0, f: 0 } })); return cambiaCampana(o, null); },
+    subir() { subiendo = Object.fromEntries(S.grupo.filter(p => (p.nivel || 1) < 20).map(p => [p.id, { on: true, vida: L.vidaNivel(D, p).vida }])); scrollTo(0, 0); }, subeNo() { subiendo = null; }, subeA(v, id) { subiendo[id].on = !subiendo[id].on; },
+    subeYa() { const l = S.grupo.filter(p => subiendo[p.id] && subiendo[p.id].on); l.forEach(p => L.subeNivel(p, subiendo[p.id].vida)); subiendo = null; avisa(`${l.length === 1 ? l[0].nombre + ' subió' : 'Subieron'} de nivel. Deshacer está en Terreno`); },
+    abrirMesa() { S.codigo = S.codigo || Red.codigo(); S.abierta = true; abreRed(); pantalla(); }, cerrarMesa() { S.abierta = false; S.codigo = null; abreRed(); },
+    prepara() { const g = d20; S.combate = { prep: true, ini: Object.fromEntries(fichas().filter(f => f.bando !== 'pj').map(f => [f.id, g()])) }; },
+    comenzar() { const c = S.combate, falta = fichas().find(f => c.ini[f.id] === undefined || c.ini[f.id] === ''); if (falta) { avisa('Falta la iniciativa de ' + quien(falta).nombre); return false; } S.combate = { ronda: 1, i: 0, orden: fichas().map(f => ({ id: f.id, ini: Number(c.ini[f.id]) || 0 })).sort((a, b) => b.ini - a.ini) }; fichas().forEach(f => L.nuevoTurno(quien(f))); const f = deTurno(); if (f) empieza(f); },
+    siguiente() { const c = S.combate; for (let k = 0; k < c.orden.length + 1; k++) { c.i++; if (c.i >= c.orden.length) { c.i = 0; c.ronda++; } const f = fichas().find(q => q.id === c.orden[c.i].id); if (f && !(f.bando === 'en' && f.pv <= 0) && !(f.bando === 'pj' && quien(f).muerte && quien(f).muerte.f >= 3)) { empieza(f); return; } } sinTurno(); },
+    fin() { sinTurno(); sel = otra = null; }, libre() { S.combate.libre = !S.combate.libre; }, gasta(v, id) { const p = quien(fichas().find(f => f.id === id)); p.t[v] = !p.t[v]; },
+    correr(v, id) { const p = quien(fichas().find(f => f.id === id)), con = usa(p); if (!con) return false; p.t.extra += L.velocidad(p); avisa(`${p.nombre} corre con su ${con}`); },
+    destraba(v, id) { const p = quien(fichas().find(f => f.id === id)), con = usa(p); if (!con) return false; p.t.des = true; avisa(`${p.nombre} se destraba con su ${con}`); },
+    pie(v, id) { const p = quien(fichas().find(f => f.id === id)), n = Math.floor(L.velocidad(p) / 2); if (!n || L.restante(p) < n) { avisa(n ? `Levantarse cuesta ${n} pies` : 'Con velocidad 0 no puede levantarse'); return false; } p.t.mov += n; p.est = p.est.filter(e => e !== 'Derribado'); },
+    muerte(v, id) { const p = conVida(id); p.muerte[v] = Math.min(3, p.muerte[v] + 1); }, cans(v, id) { const p = conVida(id); p.cans = ((p.cans || 0) + 1) % 6; },
+    tab(v) { $('aviso').hidden = true; S.tab = v; setTimeout(entra); pincel = null; scrollTo(0, 0); },
+    tipo(v) { S.tipo = v; generar(false); }, otro() { generar(false); }, desc() { S.mapa.desc = L.describir(D, S.mapa, L.azar(nuevaSemilla())); },
+    enemigo() { const n = Math.max(0, ...fichas().filter(f => f.bando === 'en').map(f => f.num)) + 1, f = pon({ bando: 'en', num: n, nombre: 'Enemigo ' + n, pv: 10, max: 10, ca: 12, vel: 30, est: [] }, true); if (f && S.combate && !S.combate.prep) { L.nuevoTurno(f); S.combate.orden.push({ id: f.id, ini: 0 }); } if (f && S.combate && S.combate.prep) S.combate.ini[f.id] = d20(); if (f) { sel = f.id; otra = null; } },
+    deshacer() { if (atras.length) { Object.assign(S, JSON.parse(atras.pop())); limpia(); otra = null; { const T = deTurno(); sel = T ? T.id : null; } } },
+    pincel(v) { pincel = pincel === v ? null : v; sel = otra = null; if (pincel) setTimeout(() => $('mapa').scrollIntoView({ block: 'center' })); },
+    ocultar(v, id) { const f = fichas().find(q => q.id === id); f.oculta = !f.oculta; }, quitar(v, id) { S.mapa.fichas = fichas().filter(q => q.id !== id); sel = otra = null; },
+    guardar() { const c = JSON.parse(JSON.stringify(S.mapa)); c.id = uid(); S.mapas.unshift(c); avisa('Terreno guardado'); },
+    abrir(v, id) { sinTurno(); S.mapa = JSON.parse(JSON.stringify(S.mapas.find(m => m.id === id))); S.mapa.id = uid(); S.tipo = S.mapa.tipo; S.frase = S.mapa.nombre; limpia(); S.grupo.forEach(p => { if (!fichas().some(f => f.ref === p.id)) pon({ ref: p.id, bando: 'pj' }, false); }); sel = otra = null; scrollTo(0, 0); },
+    borraMapa(v, id) { doble('borraMapa' + id, () => S.mapas = S.mapas.filter(m => m.id !== id)); },
+    mesa() { $('aviso').hidden = true; sel = otra = null; $('mesa').hidden = false; $('medida2').textContent = medida(true); pantalla(); }, salirMesa() { $('mesa').hidden = true; if (candado && !S.abierta) candado.release().catch(() => { }); candado = null; },
+    pv(v, id) { const p = conVida(id); L.cambiaVida(p, Number(v), S.grupo.includes(p) ? 'pj' : 'en'); }, estado(v, id) { const p = conVida(id); p.est = p.est.includes(v) ? p.est.filter(e => e !== v) : p.est.concat(v); },
+    editar(v, id) { editando = editando === id ? null : id; },
+    pieza(v) { cambiaPieza(S.grupo.find(p => p.id === editando).av, v); },
+    nuevoPJ() { const p = PJ('Jugador ' + (S.grupo.length + 1), 'Aventurero', L.avatar(D, L.azar(nuevaSemilla()))); S.grupo.push(p); pon({ ref: p.id, bando: 'pj' }, false); editando = p.id; },
+    borraPJ(v, id) { doble('borraPJ' + id, () => { S.grupo = S.grupo.filter(p => p.id !== id); limpia(); sel = otra = null; }); }, descanso() { S.grupo.forEach(p => { p.pv = p.max; p.est = []; p.cans = 0; p.muerte = { e: 0, f: 0 }; }); avisa('Grupo curado y sin estados'); },
+    async copiar() { try { await navigator.clipboard.writeText(JSON.stringify(S)); avisa('Respaldo copiado'); } catch (e) { $('cod').value = JSON.stringify(S); $('cod').select(); avisa('Copia el texto seleccionado'); } return false; },
+    cargar() {
+      const t = $('cod').value; let o; try { o = JSON.parse(t); } catch (e) { } if (!valido(o)) { avisa('Ese texto no es un respaldo completo'); return false; }
+      if (seguro !== 'cargar') { seguro = 'cargar'; ver(); $('cod').value = t; return false; }
+      const antes = S; try { S = Object.assign(inicial(), o); limpia(); if (!S.mapa) generar(true); Object.values(V).forEach(f => f()); inicio(); S.tab = 'grupo'; if (localStorage.getItem(PC + S.id)) S.id = uid(); subiendo = null; cerrando = false; atras = []; sel = otra = editando = seguro = null; avisa('Respaldo cargado'); } catch (e) { S = antes; seguro = null; avisa('El respaldo está dañado; no se cambió nada'); }
+    },
+    nuevoPNJ() { const p = L.crearPNJ(D, L.azar(nuevaSemilla()), { otros: S.pnj, especie: especie() }); p.id = uid(); S.pnj.unshift(p); },
+    campo(v, id) { const p = pj(id); p[v] = L.campo(D, L.azar(nuevaSemilla()), p, v, especie()); }, memoria(v, id) { const p = pj(id), antes = p.actitud; L.recordar(D, p, v); p.memoria[0].antes = antes; avisa(`${p.nombre}: ${D.ACTITUD[p.actitud]}`); },
+    olvida(v, id) { const p = pj(id), x = p.memoria.shift(); if (x && x.antes !== undefined) p.actitud = x.antes; }, borraPNJ(v, id) { doble('borraPNJ' + id, () => { S.pnj = S.pnj.filter(p => p.id !== id); limpia(); sel = otra = null; }); },
+    pnjMapa(v, id) { if (pon({ ref: id, bando: 'pnj' }, false)) avisa('Ya está en el mapa'); },
+    cat(v) { const vistas = S.cat === v ? S.ops.map(o => o.id) : []; S.cat = v; S.ops = L.improvisar(D, L.azar(nuevaSemilla()), { cat: v, pnj: S.pnj, tipo: S.mapa.tipo, usados: S.usados.map(u => u.id).concat(vistas) }); },
+    usar(v) { const o = S.ops[v]; o.usada = true; S.usados.push({ id: o.id, t: o.t }); }
+  };
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return; const a = b.dataset.a; if (!seguro || !seguro.startsWith(a)) seguro = null;
+    if (MUTA.includes(a)) recuerda(); const largo = atras.length;
+    const r = A[a](b.dataset.v, b.dataset.id); if ((r instanceof Promise ? await r : r) === false) { if (MUTA.includes(a) && atras.length === largo) atras.pop(); return; }
+    guarda(); ver();
+    const otro = [...document.querySelectorAll('button[data-a]')].find(x => x.dataset.a === a && x.dataset.v === b.dataset.v && x.dataset.id === b.dataset.id); if (otro && a !== 'salirMesa') otro.focus({ preventScroll: true });
+  });
+  document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'unirse') { const c = $('cod-mesa').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 6) return avisa('El código tiene 6 letras o números'); modo.rol = 'jugador'; modo.cod = c; guardaModo(); vista = null; abreRed(); ver(); return; } S.frase = $('frase').value; $('frase').blur(); generar(true); guarda(); ver(); });
+  document.addEventListener('input', e => {
+    const t = e.target; if (t.id === 'frase') { S.frase = t.value; guarda(); }
+    if (t.dataset.h && borrador) { const r = t.dataset.h.split('.'), u = r.pop(); r.reduce((o, k) => o[k], borrador)[u] = t.value; }
+    if (t.id === 'nota') { S.notaB = t.value; guarda(); } if (t.id === 'titulo') { S.titulo = t.value.trim() || 'Mi campaña'; guarda(); } if (t.dataset.sube) subiendo[t.dataset.sube].vida = t.value;
+    if (t.dataset.ini) { S.combate.ini[t.dataset.ini] = t.value; guarda(); }
+    if (t.dataset.c) { const p = conVida(t.dataset.id), k = t.dataset.c; if (t.type === 'number') { const n = Math.max(k === 'vel' ? 0 : 1, Math.min(k === 'nivel' ? 20 : 999, parseInt(t.value, 10) || 0)); if (t.value) { if (k === 'max') p.pv = p.pv >= p.max ? n : Math.min(p.pv, n); p[k] = n; } } else p[k] = t.value; guarda(); }
+  });
+  document.addEventListener('change', e => { if (e.target.id === 'tam' || e.target.id === 'cob') { S[e.target.id] = e.target.value; generar(false); guarda(); ver(); } });
+  document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.d; if (d) abiertos[e.target.open ? 'add' : 'delete'](d); }, true);
+  document.addEventListener('click', e => { if (e.target.id === 'mapa') toca(e, e.target, false); if (e.target.id === 'mapa2') toca(e, e.target, true); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('mesa').hidden) pantalla(); });
+  addEventListener('resize', pinta); if (document.fonts) document.fonts.ready.then(pinta);
+  if (!S.mapa) { generar(true); atras = []; guarda(); } limpia(); if (!TABS[S.tab]) S.tab = 'terreno'; if (modo.rol) abreRed(); ver();
+}
+</script>
 </body></html>

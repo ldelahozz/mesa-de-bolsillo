@@ -77,5 +77,6 @@ const v = H(0, 0); L.cambiaVida(v, -12, 'pj'); assert(v.est.includes('Inconscien
   assert.strictEqual(L.vidaNivel(D, { clase: 'Mago', car: { con: 3 } }).vida, 1); const m = { clase: 'x', nivel: 20, pv: 1, max: 1 }; L.subeNivel(m, 5); assert(m.nivel === 20 && m.max === 1); const k = { nivel: 1, pv: 0, max: 5 }; L.subeNivel(k, 5); assert(k.pv === 0, 'subir no levanta a un caído');
   assert.strictEqual(D.PACTO.length, 20);
 }
+{ const { arma, lee } = require('./armar.js'); assert.strictEqual(lee('index.html'), arma(), 'index.html está viejo: corre node armar.js'); assert(!/<script src|https:\/\/(fonts|cdn)/.test(arma())); }
 console.log('Todo bien:', mapas, 'terrenos,', gente.length, 'PNJ');
 const m = L.generar({ tipo: 'cueva', cosas: ['agua', 'altar'], tam: 'medio', semilla: 77 }); console.log(m.c.map((f, y) => [...f].map((c, x) => m.o[x + ',' + y] ? m.o[x + ',' + y][0].toUpperCase() : c).join('')).join('\n'));
