@@ -229,6 +229,22 @@
     return d;
   }
   function ruta(d, x, y, f) { const l = []; let n = d.get(clave(x, y)); while (n) { l.unshift([n.x, n.y]); n = d.get(n.de); } return [[f.x, f.y]].concat(l); }
+  // Revisa un movimiento sin hacerlo: dice por qué no se puede, o cuánto cuesta y a quién provoca
+  function planMover(m, A, x, y, fichas, quien, gasta) {
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= m.w || y >= m.h || bloquea(m, x, y)) return { error: 'Ahí no cabe: hay un obstáculo' };
+    if (fichas.some(q => q.x === x && q.y === y)) return { error: 'Esa casilla no está libre' };
+    const d = pasos(m, A, fichas, quien), n = d.get(clave(x, y)); if (!gasta) return { camino: !!n, c: 0, op: [] };
+    const q = restante(quien(A)); if (!n) return { error: 'No hay camino hasta ahí' }; if (n.c > q) return { error: `Cuesta ${n.c} pies y le quedan ${q}` };
+    return { camino: true, c: n.c, op: oportunidad(A, ruta(d, x, y, A), fichas, quien) };
+  }
+  // Un jugador solo mueve su ficha: en combate, en su turno; fuera de combate, si el DM enseña el mapa
+  function planJugador(S, pj, x, y, quien) {
+    const m = S.mapa, A = m && m.fichas.find(f => f.bando === 'pj' && f.ref === pj), c = S.combate; if (S.mueven === false) return { error: 'En esta mesa el DM mueve las fichas' };
+    if (!A) return { error: 'Tu ficha no está en el mapa' }; if (c && c.prep) return { error: 'Espera a que empiece el combate' };
+    if (c && (c.orden[c.i] || {}).id !== A.id) return { error: 'Espera tu turno para moverte' }; if (!c && !S.mostrar) return { error: 'El DM todavía no enseña el mapa' };
+    const p = quien(A); if (p.pv <= 0 || inactivo(p)) return { error: 'Ahora no puedes moverte' };
+    const r = planMover(m, A, x, y, m.fichas, quien, !!c && !c.libre); if (!r.error && !r.camino) return { error: 'No hay camino hasta ahí' }; return Object.assign(r, { A });
+  }
   // Quién puede hacer un ataque de oportunidad cuando f recorre la ruta
   function oportunidad(f, r, fichas, quien) {
     if ((quien(f).t || {}).des) return [];
@@ -249,7 +265,7 @@
     const enCombate = !!(S.combate && !S.combate.prep), cara = S.cara && S.pnj.find(p => p.id === S.cara);
     const fichas = !m || !(enCombate || S.mostrar) ? [] : m.fichas.filter(f => !f.oculta && quien(f)).map(f => { const p = quien(f), b = { id: f.id, x: f.x, y: f.y, bando: f.bando }; return f.bando === 'pj' ? { ...b, ref: f.ref } : { ...b, nombre: p.nombre, num: f.num, av: p.av, est: (p.est || []).filter(e => e !== 'Escondido'), salud: p.max ? salud(p) : '', fuera: !!(p.max && p.pv <= 0), inactivo: inactivo(p) }; });
     const visto = new Set(fichas.map(f => f.id)), c = enCombate ? S.combate : null, turno = c && c.orden[c.i];
-    return cop({ cara: cara ? { id: cara.id, nombre: cara.nombre, av: cara.av } : null, mapa: !(enCombate || S.mostrar) ? null : { tipo: m.tipo, w: m.w, h: m.h, semilla: m.semilla, c: m.c, o: m.o, fichas }, grupo: S.grupo, combate: c && { ronda: c.ronda, orden: c.orden.filter(o => visto.has(o.id)).map(o => ({ id: o.id })), turno: visto.has(turno && turno.id) ? turno.id : null } });
+    return cop({ cara: cara ? { id: cara.id, nombre: cara.nombre, av: cara.av } : null, mapa: !(enCombate || S.mostrar) ? null : { tipo: m.tipo, w: m.w, h: m.h, semilla: m.semilla, c: m.c, o: m.o, fichas }, grupo: S.grupo, mueve: S.mueven !== false, combate: c && { libre: !!c.libre, ronda: c.ronda, orden: c.orden.filter(o => visto.has(o.id)).map(o => ({ id: o.id })), turno: visto.has(turno && turno.id) ? turno.id : null } });
   }
 
   const modCar = v => Math.floor(((v || 10) - 10) / 2), competencia = n => 2 + Math.floor(((n || 1) - 1) / 4), signo = n => (n < 0 ? '−' : '+') + Math.abs(n);
@@ -338,6 +354,6 @@
     });
   }
 
-  const L = { OBJ, COBERTURA, DIFICIL, bloquea, velocidad, inactivo, nuevoTurno, restante, pasos, ruta, oportunidad, cambiaVida, salud, vistaJugador, modCar, competencia, signo, bonoHab, limpiaFicha, claseDe, vidaNivel, subeNivel, novedades, TIPOS, TAM, CAMPOS, azar, leerFrase, generar, conectado, libres, cerrada, celda, clave, entrada, huecos, distancia, textoDistancia, cobertura, describir, avatar, campo, crearPNJ, recordar, improvisar };
+  const L = { OBJ, COBERTURA, DIFICIL, bloquea, velocidad, inactivo, nuevoTurno, restante, pasos, ruta, planMover, planJugador, oportunidad, cambiaVida, salud, vistaJugador, modCar, competencia, signo, bonoHab, limpiaFicha, claseDe, vidaNivel, subeNivel, novedades, TIPOS, TAM, CAMPOS, azar, leerFrase, generar, conectado, libres, cerrada, celda, clave, entrada, huecos, distancia, textoDistancia, cobertura, describir, avatar, campo, crearPNJ, recordar, improvisar };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else raiz.L = L;
 })(typeof self !== 'undefined' ? self : this);

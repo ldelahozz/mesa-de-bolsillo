@@ -57,8 +57,9 @@ details{margin:10px 0}summary{min-height:44px;cursor:pointer;font:500 17px/1.4 '
 button.mal{color:#ffb0a2;border-color:#c23a2e}p.mal{color:#ffb0a2}
 #aviso{position:fixed;left:14px;right:14px;bottom:86px;margin:auto;max-width:460px;background:var(--perg);color:var(--tinta);border-block:3px double #6e1a15;padding:11px 14px;z-index:20;box-shadow:0 6px 18px #000}
 #mesa{position:fixed;inset:0;background:#0d0806;z-index:10;display:flex;flex-direction:column}
-#mesa canvas{flex:1;min-height:0;width:100%;touch-action:manipulation}
+canvas{cursor:pointer}#mesa canvas{flex:1;min-height:0;width:100%;touch-action:manipulation}
 #mesa div{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#17100d;border-top:1px solid var(--oro);padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#mesa #ctl{display:block;max-height:42vh;overflow:auto;padding-bottom:4px}#ctl p{margin:0 0 6px}#ctl .fila{margin:6px 0}#mesa #ctl div{padding:0;border:0;background:none}#mesa #ctl .cuatro{display:grid}
 #mesa span{flex:1;font-size:17px;line-height:1.25}
 #anuncio{position:fixed;inset:0;z-index:30;pointer-events:none;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px;background:radial-gradient(circle at 50% 42%,#5e110dcc,#0a0504f2 70%)}
 #anuncio div{width:min(62vw,280px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:4px solid var(--oro);box-shadow:0 0 60px #d9822b88}#anuncio svg{width:100%;height:100%;display:block}#anuncio h2{font-size:54px;margin:18px 0 4px;color:#ffe7ac}#anuncio p{font-size:23px}
@@ -93,7 +94,7 @@ button.mal{color:#ffb0a2;border-color:#c23a2e}p.mal{color:#ffb0a2}
 <nav id="nav" aria-label="Secciones"></nav>
 <div id="aviso" role="status" hidden></div>
 <div id="anuncio" role="status" hidden></div>
-<section id="mesa" aria-label="Mapa para la mesa" hidden><canvas id="mapa2" aria-label="Mapa"></canvas><div><span id="medida2"></span><button data-a="salirMesa">Salir</button></div></section>
+<section id="mesa" aria-label="Mapa para la mesa" hidden><canvas id="mapa2" onclick="" aria-label="Mapa"></canvas><div id="ctl"></div><div><span id="medida2"></span><button data-a="salirMesa">Salir</button></div></section>
 <script>
 // Avisa en vez de quedarse en blanco, y cubre lo que falta en navegadores viejos
 window.onerror=function(m){var a=document.getElementById('arranque');if(a)a.textContent='No se pudo abrir en este navegador. Actualízalo o prueba con otro. ('+m+')'};

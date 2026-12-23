@@ -77,6 +77,14 @@ const v = H(0, 0); L.cambiaVida(v, -12, 'pj'); assert(v.est.includes('Inconscien
   assert.strictEqual(L.vidaNivel(D, { clase: 'Mago', car: { con: 3 } }).vida, 1); const m = { clase: 'x', nivel: 20, pv: 1, max: 1 }; L.subeNivel(m, 5); assert(m.nivel === 20 && m.max === 1); const k = { nivel: 1, pv: 0, max: 5 }; L.subeNivel(k, 5); assert(k.pv === 0, 'subir no levanta a un caído');
   assert.strictEqual(D.PACTO.length, 20);
 }
-{ const { arma, lee } = require('./armar.js'); assert.strictEqual(lee('index.html'), arma(), 'index.html está viejo: corre node armar.js'); assert(!/<script src|https:\/\/(fonts|cdn)/.test(arma())); }
+{ const { arma, lee } = require('./armar.js'); assert.strictEqual(lee('index.html'), arma(), 'index.html está viejo: corre node armar.js'); assert(!/<canvas id="mapa2?"(?! onclick="")/.test(arma()), 'sin onclick, Safari de iPhone no manda toques al mapa'); assert(!/<script src|https:\/\/(fonts|cdn)/.test(arma())); }
+{ // Movimiento pedido por un jugador
+  const m = { w: 6, h: 3, c: ['......', '......', '......'], o: {}, fichas: [{ id: 'a', ref: 'p', bando: 'pj', x: 0, y: 0 }, { id: 'e', bando: 'en', x: 3, y: 0, pv: 5, max: 5, est: [], vel: 30 }] };
+  const p = { id: 'p', pv: 5, max: 5, vel: 10, est: [], t: { acc: true, adi: true, rea: true, mov: 0, extra: 0 } }, q = f => f.ref ? p : f, S = { mapa: m, grupo: [p], pnj: [], mostrar: false, combate: null }, va = (x, y, o = {}, pj = 'p') => L.planJugador(Object.assign({}, S, o), pj, x, y, q);
+  const pelea = i => ({ combate: { ronda: 1, i, orden: [{ id: 'a' }, { id: 'e' }] } });
+  assert(va(1, 1).error, 'mapa sin enseñar'); assert(!va(5, 2, { mostrar: true }).error); assert(va(5, 2, { mostrar: true, mueven: false }).error); assert(va(1, 1, { mostrar: true }, 'otro').error);
+  assert(/turno/.test(va(1, 1, pelea(1)).error)); assert.strictEqual(va(2, 1, pelea(0)).c, 10); assert(/Cuesta/.test(va(4, 2, pelea(0)).error)); assert(!va(4, 2, { combate: Object.assign({ libre: true }, pelea(0).combate) }).error);
+  for (const x of [[-1, 0], [99, 0], ['1', 0], [NaN, 1], [null, null], [1.5, 1]]) assert(va(x[0], x[1], { mostrar: true }).error); assert(/libre/.test(va(3, 0, { mostrar: true }).error)); p.pv = 0; assert(va(1, 1, { mostrar: true }).error);
+}
 console.log('Todo bien:', mapas, 'terrenos,', gente.length, 'PNJ');
 const m = L.generar({ tipo: 'cueva', cosas: ['agua', 'altar'], tam: 'medio', semilla: 77 }); console.log(m.c.map((f, y) => [...f].map((c, x) => m.o[x + ',' + y] ? m.o[x + ',' + y][0].toUpperCase() : c).join('')).join('\n'));

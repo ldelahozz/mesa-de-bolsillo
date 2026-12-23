@@ -63,20 +63,23 @@
     };
   }
 
-  function anfitrion(cod, foto, cambio, ficha) {
-    let peer, vivo = true, espera, directo = 'conectando', junta = null; const con = new Map(), lejos = new Map(), vistos = new Map();
-    const gente = () => { const m = new Map(); con.forEach((x, c) => m.set(x.g || c, x.pj)); lejos.forEach((x, g) => { if (!m.has(g) || x.pj) m.set(g, x.pj); }); return [...m.values()]; };
-    const avisa = () => { if (!vivo) return; const q = gente(); cambio({ estado: directo === 'listo' || rel.lista || q.length ? 'listo' : directo, n: q.length, quienes: q }); };
+  function anfitrion(cod, foto, cambio, ficha, mueve) {
+    let peer, vivo = true, espera, directo = 'conectando', junta = null, dicho = ''; const sale = new Map(), con = new Map(), lejos = new Map(), vistos = new Map();
+    const gente = () => { const m = new Map(); sale.forEach((x, g) => m.set(g, x)); con.forEach((x, c) => { if (x.ok) m.set(x.g || c, x.pj); }); lejos.forEach((x, g) => { if (!m.has(g) || x.pj) m.set(g, x.pj); }); return [...m.values()]; };
+    const avisa = () => { if (!vivo) return; const q = gente(), e = { estado: directo === 'listo' || rel.lista || q.length ? 'listo' : directo, n: q.length, quienes: q }, k = JSON.stringify(e); if (k !== dicho) { dicho = k; cambio(e); } };
+    // Quien se va cuenta unos segundos más: casi siempre es un celular que se está reconectando
+    const seFue = (g, pj) => { if (!g) return avisa(); sale.set(g, pj); setTimeout(() => { sale.delete(g); avisa(); }, 20000); };
     const pone = e => { directo = e; avisa(); }, mesa = () => ({ t: 'mesa', n: sello(), v: foto() });
     // De un jugador solo se acepta qué personaje mira y cambios a su propia hoja, que la app limpia
-    function oye(d, x, g) {
+    function oye(d, x, g, di) {
       if (typeof d.pj === 'string' && (d.t === 'soy' || d.t === 'hola')) x.pj = d.pj.slice(0, 20);
-      if (d.t !== 'ficha' || !x.pj) return; if (g) { if (!(d.n > (vistos.get(g) || 0))) return; vistos.set(g, d.n); } ficha(x.pj, d.v);
+      if ((d.t !== 'ficha' && d.t !== 'mueve') || !x.pj) return; if (g) { if (!(d.n > (vistos.get(g) || 0))) return; vistos.set(g, d.n); }
+      if (d.t === 'ficha') ficha(x.pj, d.v); else { const no = mueve(x.pj, d.x, d.y); if (no) di({ t: 'no', g, texto: no, n: sello() }); }
     }
     const gid = d => typeof d.g === 'string' && d.g ? d.g.slice(0, 24) : null;
     const rel = relevo(cod, true, d => {
       const g = gid(d); if (!g) return; if (d.t === 'adios') { if (lejos.delete(g)) avisa(); return; }
-      if (!lejos.has(g) && lejos.size > 30) return; const x = lejos.get(g) || { pj: null }, antes = x.pj, nuevo = !lejos.has(g); x.visto = Date.now(); lejos.set(g, x); oye(d, x, g);
+      if (!lejos.has(g) && lejos.size > 30) return; const x = lejos.get(g) || { pj: null }, antes = x.pj, nuevo = !lejos.has(g); x.visto = Date.now(); lejos.set(g, x); oye(d, x, g, r => rel.manda(r));
       if (d.t === 'hola') manda(); if (nuevo || antes !== x.pj) avisa();
     }, () => { avisa(); if (rel.lista && lejos.size) manda(); });
     const manda = () => { if (!junta) junta = setTimeout(() => { junta = null; if (vivo) rel.manda(mesa()); }, 80); };
@@ -87,9 +90,10 @@
       if (!vivo) return; try { peer = new Peer(id(cod)); } catch (e) { return pone('error'); }
       peer.on('open', () => pone('listo'));
       peer.on('connection', c => {
-        c.on('open', () => { con.set(c, { pj: null, g: null }); c.send(mesa()); avisa(); });
-        c.on('data', d => { const x = con.get(c); if (!d || !x) return; x.g = gid(d) || x.g; oye(d, x, x.g); if (d.t === 'soy') avisa(); });
-        const fin = () => { if (con.delete(c)) avisa(); }; c.on('close', fin); c.on('error', fin);
+        c.on('open', () => { con.set(c, { pj: null, g: null, ok: false }); c.send(mesa()); });
+        c.on('data', d => { const x = con.get(c); if (!d || !x) return; x.g = gid(d) || x.g; oye(d, x, x.g, r => c.send(r)); if (d.t !== 'soy') return; x.ok = true;
+          if (x.g) con.forEach((y, v) => { if (v !== c && y.g === x.g) { con.delete(v); try { v.close(); } catch (e) { } } }); avisa(); });
+        const fin = () => { const x = con.get(c); if (con.delete(c) && x.ok) seFue(x.g, x.pj); }; c.on('close', fin); c.on('error', fin);
       });
       peer.on('disconnected', () => { if (vivo && !peer.destroyed) setTimeout(() => { if (vivo && !peer.destroyed) try { peer.reconnect(); } catch (e) { } }, 1500); });
       peer.on('error', e => { if (['unavailable-id', 'network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(e.type)) { if (con.size) return avisa(); pone('error'); peer.destroy(); clearTimeout(espera); espera = setTimeout(abre, 4000); } });
@@ -99,9 +103,10 @@
     return { manda() { if (con.size) { const m = mesa(); con.forEach((x, c) => { if (c.open) c.send(m); }); } if (lejos.size) manda(); }, cierra() { vivo = false; clearTimeout(espera); clearTimeout(junta); clearInterval(reloj); document.removeEventListener('visibilitychange', vuelve); rel.cierra(); if (peer) peer.destroy(); } };
   }
 
-  function invitado(cod, pj, llega, cambio) {
+  function invitado(cod, pj, llega, cambio, no) {
     let peer, con, vivo = true, espera, limite, oido = 0, n = 0, rel = null, pedido = 0, directo = 'conectando', estado = '', inicio = Date.now();
-    const g = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => (x % 36).toString(36)).join('');
+    // El mismo celular conserva su número al recargar, para no contarse dos veces
+    let g = ''; try { g = sessionStorage.getItem('mdb-g') || ''; } catch (e) { } if (!g) { g = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => (x % 36).toString(36)).join(''); try { sessionStorage.setItem('mdb-g', g); } catch (e) { } }
     const cerca = () => !!(con && con.open), porRel = () => !!rel && rel.lista && Date.now() - oido < 40000;
     const mira = () => {
       if (!vivo) return; let e = 'conectando';
@@ -109,8 +114,8 @@
       if (e !== estado) { estado = e; cambio(e); }
     };
     const recibe = d => {
-      if (!d || (d.t !== 'mesa' && d.t !== 'pulso')) return; if (d.n && d.n <= n && Date.now() - oido < 20000) { oido = Date.now(); return; }
-      if (d.n) n = d.n; oido = Date.now(); if (d.t === 'mesa' && d.v) llega(d.v); mira();
+      if (!d || (d.t !== 'mesa' && d.t !== 'pulso' && d.t !== 'no')) return; if (d.n && d.n <= n && Date.now() - oido < 20000) { oido = Date.now(); return; }
+      if (d.n) n = d.n; oido = Date.now(); if (d.t === 'mesa' && d.v) llega(d.v); if (d.t === 'no' && d.g === g && no) no(String(d.texto).slice(0, 120)); mira();
     };
     const saluda = t => { if (rel) rel.manda({ t, g, pj: pj() || '', n: sello() }); };
     const lejos = () => { if (!vivo || rel) return; rel = relevo(cod, false, recibe, si => { if (si) { pedido = pedido || Date.now(); saluda('hola'); } mira(); }); };
@@ -128,8 +133,9 @@
     const vuelve = () => { if (document.hidden || !vivo || cerca()) return; if (rel) { rel.despierta(); saluda('hola'); } else lejos(); }; document.addEventListener('visibilitychange', vuelve);
     const adios = () => saluda('adios'); addEventListener('pagehide', adios);
     mira(); abre();
+    const pide = x => { const d = Object.assign({ g, n: sello() }, x); if (cerca()) { con.send(d); return true; } if (porRel()) { rel.manda(d); return true; } return false; };
     return {
-      ficha(v) { const d = { t: 'ficha', g, n: sello(), v }; if (cerca()) { con.send(d); return true; } if (porRel()) { rel.manda(d); return true; } return false; },
+      ficha: v => pide({ t: 'ficha', v }), mueve: (x, y) => pide({ t: 'mueve', x, y }),
       soy() { if (cerca()) con.send({ t: 'soy', g, pj: pj() || '' }); saluda('soy'); },
       cierra() { adios(); vivo = false; clearTimeout(espera); clearTimeout(limite); clearTimeout(aLejos); clearInterval(reloj); document.removeEventListener('visibilitychange', vuelve); removeEventListener('pagehide', adios); const r = rel; if (r) setTimeout(() => r.cierra(), 300); if (peer) peer.destroy(); }
     };
